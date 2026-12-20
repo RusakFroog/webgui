@@ -26,7 +26,6 @@ import org.bukkit.entity.Player;
  *
  * <pre>
  * /webgui gui &lt;targets&gt; &lt;url&gt;
- * /webgui hud &lt;targets&gt; &lt;url&gt;
  * /webgui emit &lt;targets&gt; &lt;event&gt; &lt;json&gt;
  * /webgui toast &lt;targets&gt; &lt;title&gt; [description]   (a title with spaces goes in quotes)
  * /webgui bind entity &lt;entities&gt; &lt;url&gt; [cancel_interaction]
@@ -40,8 +39,6 @@ import org.bukkit.entity.Player;
  * /webgui unbind item hand|&lt;number&gt;
  * /webgui bind npc &lt;id|selected&gt; &lt;url&gt; [cancel_interaction]
  * /webgui unbind npc &lt;id|selected&gt;
- * /webgui bind region &lt;region&gt; &lt;url&gt; [enter|leave] [gui|hud]
- * /webgui unbind region &lt;region&gt;
  * /webgui screen here &lt;id&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
  * /webgui screen add &lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;facing&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
  * /webgui screen remove|list|url|resolution|transparent|interactive|emit ...
@@ -54,7 +51,7 @@ import org.bukkit.entity.Player;
  */
 final class Commands implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "bind", "unbind", "screen", "reload", "status");
+    private static final List<String> SUBCOMMANDS = List.of("gui", "emit", "toast", "bind", "unbind", "screen", "reload", "status");
 
     private final WebGUIPaper plugin;
 
@@ -76,11 +73,11 @@ final class Commands implements TabExecutor {
             return true;
         }
         switch (sub) {
-            case "gui", "hud" -> {
+            case "gui" -> {
                 if (args.length < 3) {
                     return false;
                 }
-                open(sender, sub, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
+                open(sender, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
             }
             case "emit" -> {
                 if (args.length < 4) {
@@ -132,7 +129,7 @@ final class Commands implements TabExecutor {
         return true;
     }
 
-    private void open(CommandSender sender, String mode, String selector, String url) {
+    private void open(CommandSender sender, String selector, String url) {
         List<Player> players = players(sender, selector);
         if (players == null) {
             return;
@@ -142,7 +139,7 @@ final class Commands implements TabExecutor {
         for (Player player : players) {
             boolean ok;
             try {
-                ok = plugin.pages().open(player, mode.equals("gui") ? Protocol.MODE_GUI : Protocol.MODE_HUD, url);
+                ok = plugin.pages().open(player, url);
             } catch (IllegalArgumentException tooLong) {
                 sender.sendMessage(Component.text("That URL is too long: a client accepts "
                         + Protocol.MAX_URL_LENGTH + " characters, token included.", NamedTextColor.RED));
@@ -154,7 +151,7 @@ final class Commands implements TabExecutor {
                 without.add(player.getName());
             }
         }
-        sender.sendMessage(Component.text((mode.equals("gui") ? "Web GUI" : "Web HUD") + " → " + sent + " player(s)",
+        sender.sendMessage(Component.text("Web GUI → " + sent + " player(s)",
                 NamedTextColor.GREEN));
         reportWithout(sender, without);
     }
@@ -488,7 +485,7 @@ final class Commands implements TabExecutor {
             return ScreenCommands.complete(plugin, Arrays.copyOfRange(args, 1, args.length));
         }
         if (args.length == 2 && (sub.equals("bind") || sub.equals("unbind"))) {
-            return filter(List.of("entity", "block", "blocktype", "item", "npc", "region"), args[1]);
+            return filter(List.of("entity", "block", "blocktype", "item", "npc"), args[1]);
         }
         if (args.length >= 3 && (sub.equals("bind") || sub.equals("unbind"))) {
             List<String> rule = RuleCommands.complete(sub.equals("bind"), Arrays.copyOfRange(args, 1, args.length));
@@ -518,12 +515,12 @@ final class Commands implements TabExecutor {
         if (args.length == 5 && sub.equals("bind")) {
             return filter(List.of("true", "false"), args[4]);
         }
-        if (args.length == 2 && List.of("gui", "hud", "emit", "toast", "status").contains(sub)) {
+        if (args.length == 2 && List.of("gui", "emit", "toast", "status").contains(sub)) {
             List<String> options = new ArrayList<>(List.of("@a", "@p", "@s", "@r"));
             Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             return filter(options, args[1]);
         }
-        if (args.length == 3 && (sub.equals("gui") || sub.equals("hud"))) {
+        if (args.length == 3 && sub.equals("gui")) {
             return filter(List.of("https://", "webgui://"), args[2]);
         }
         return List.of();

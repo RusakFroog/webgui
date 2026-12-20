@@ -12,42 +12,12 @@ concurrency:
 
 jobs:
   build:
-    name: build (${{ matrix.version }})
+    name: build
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - version: 1.20.1-fabric
-          - version: 1.21.1-fabric
-          - version: 1.21.11-fabric
-            launch: fabric
-            smoke: true
-          - version: 1.21.1-neoforge
-          - version: 1.21.11-neoforge
-            smoke: true
-          # Every Minecraft 26 target gets the server smoke test too: the dev
-          # server was broken on the 26 targets for months precisely because
-          # nothing booted one in CI.
-          - version: 26.2-neoforge
-            smoke: true
-          - version: 26.1.2-neoforge
-            smoke: true
-          - version: 26.1.2-fabric
-            smoke: true
-          - version: 26.2-fabric
-            smoke: true
-          - version: 26.3-fabric
-            smoke: true
-          - version: 26.3-neoforge
-            smoke: true
-          # Against 26.4's release candidates until 26.4 is out (#63).
-          - version: 26.4-fabric
-            smoke: true
     steps:
       - uses: actions/checkout@v4
 
-      # Both: Loom needs 25 to configure any target, the pre-26 ones compile against 21.
+      # Both: Loom needs 25 to configure, the mod compiles against 21.
       - uses: actions/setup-java@v4
         with:
           java-version: |
@@ -59,26 +29,22 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # NeoForge runs its launch test inside `build` (moddev unitTest); Fabric
-      # keeps it out of `build` and runs it as a separate task below.
       - name: Build
-        run: ./gradlew :${{ matrix.version }}:build --stacktrace
+        run: ./gradlew :build --stacktrace
 
-      - name: Launch test (Fabric)
-        if: matrix.launch == 'fabric'
-        run: ./gradlew :${{ matrix.version }}:launchTest --stacktrace
+      - name: Launch test
+        run: ./gradlew launchTest --stacktrace
 
       # Boot a real headless dedicated server and assert it reaches "Done".
       - name: Server smoke test
-        if: matrix.smoke
-        run: bash .github/scripts/server-smoke-test.sh :${{ matrix.version }} 600
+        run: bash .github/scripts/server-smoke-test.sh 600
 
       - name: Upload artifacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: build-artifacts-${{ matrix.version }}
-          path: 'versions/${{ matrix.version }}/build/libs/*.jar'
+          name: build-artifacts-mod
+          path: 'build/libs/*.jar'
           if-no-files-found: error
           retention-days: 30
 
@@ -108,9 +74,7 @@ jobs:
       - name: Build and test
         run: |
           chmod +x gradlew
-          # On demand: the plugin needs none of the eleven mod targets configured, and
-          # resolving their dependencies here only adds ways for this job to fail.
-          ./gradlew :paper:build --configure-on-demand --stacktrace
+          ./gradlew :paper:build --stacktrace
 
       - name: Paper smoke test
         run: |
@@ -131,8 +95,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Single required status check for branch protection: green only if every
-  # matrix build succeeded, the Paper plugin's included.
+  # Single required status check for branch protection: green only if the mod and every
+  # Paper build succeeded.
   build-all-versions:
     name: Build all versions
     needs: [build, paper]

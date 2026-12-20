@@ -2,11 +2,7 @@ package land.webgui;
 
 import land.webgui.compat.Mc;
 
-//? if >=26 {
-/*import net.minecraft.client.gui.GuiGraphicsExtractor;
-*///? } else {
 import net.minecraft.client.gui.GuiGraphics;
-//? }
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -202,28 +198,6 @@ public class WebGUISettingsScreen extends Screen {
         return Math.max(24, this.height / 2 - (ROWS * rowHeight()) / 2 - 16);
     }
 
-    //? if >=26 {
-    /*@Override
-    //? if >26.3 {
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        super.extractRenderState(context);
-    //? } else {
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
-    //? }
-        int centre = this.width / 2;
-        context.centeredText(this.font, this.title, centre,
-                top() - 20, 0xFFFFFFFF);
-        if (!WebGUIClientConfig.devTools()) {
-            return;
-        }
-        boolean on = WebGUIRemoteDebugging.reachable();
-        context.centeredText(this.font,
-                on ? Component.translatable("screen.webgui.settings.inspector.on", WebGUIRemoteDebugging.address())
-                   : Component.translatable("screen.webgui.settings.inspector.off"),
-                centre, inspectorTop(), on ? 0xFF80FF80 : 0xFFA0A0A0);
-    }
-    *///? } else {
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
@@ -239,7 +213,6 @@ public class WebGUISettingsScreen extends Screen {
                    : Component.translatable("screen.webgui.settings.inspector.off"),
                 centre, inspectorTop(), on ? 0xFF80FF80 : 0xFFA0A0A0);
     }
-    //? }
 
     @Override
     public void onClose() {

@@ -24,11 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>Signing normally happens via {@code create(ServerPlayerEntity)} which needs
  * a live player, so these tests forge tokens with the same HMAC scheme and a
  * secret injected into {@link WebviewServerConfig} by reflection.
- *
- * <p>Tagged {@code "loader"}: touching {@link WebviewServerConfig} requires the
- * mod-loader runtime on the classpath (Fabric loom provides it for unit tests;
- * NeoForge's moddev does not), so this suite is excluded from the NeoForge
- * {@code test} run. The verification logic itself is loader-independent.
  */
 @Tag("loader")
 class WebviewSignedTokenTest {

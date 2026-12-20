@@ -27,8 +27,6 @@ import org.bukkit.inventory.ItemStack;
  * /webgui unbind item hand|&lt;number&gt;
  * /webgui bind npc &lt;id|selected&gt; &lt;url&gt; [cancel_interaction]
  * /webgui unbind npc &lt;id|selected&gt;
- * /webgui bind region &lt;region&gt; &lt;url&gt; [enter|leave] [gui|hud]
- * /webgui unbind region &lt;region&gt;
  * </pre>
  */
 final class RuleCommands {
@@ -58,10 +56,6 @@ final class RuleCommands {
             bindNpc(sender, args[1], Arrays.copyOfRange(args, 2, args.length));
             return true;
         }
-        if (kind.equals("region") && args.length >= 3) {
-            bindRegion(sender, args[1], Arrays.copyOfRange(args, 2, args.length));
-            return true;
-        }
         return false;
     }
 
@@ -75,12 +69,6 @@ final class RuleCommands {
             unbindItem(sender, args[1]);
             return true;
         }
-        if (kind.equals("region") && args.length >= 2) {
-            int removed = plugin.regions().unbind(args[1]);
-            sender.sendMessage(Component.text(removed > 0
-                    ? "WebGUI: unbound region " + args[1] : "WebGUI: no page is bound to region " + args[1], NamedTextColor.GREEN));
-            return true;
-        }
         if (kind.equals("npc") && args.length >= 2) {
             Integer id = plugin.npcs().npcId(sender, args[1]);
             if (id != null) {
@@ -90,59 +78,6 @@ final class RuleCommands {
             return true;
         }
         return false;
-    }
-
-    // --- regions --------------------------------------------------------------------------
-
-    private void bindRegion(CommandSender sender, String region, String[] rest) {
-        String[] parsed = urlAndWords(rest);
-        boolean enter = true;
-        boolean hud = false;
-        boolean ok = parsed != null;
-        if (ok) {
-            for (int i = 1; i < parsed.length; i++) {
-                switch (parsed[i].toLowerCase()) {
-                    case "enter" -> enter = true;
-                    case "leave" -> enter = false;
-                    case "gui" -> hud = false;
-                    case "hud" -> hud = true;
-                    default -> ok = false;
-                }
-            }
-        }
-        if (!ok) {
-            sender.sendMessage(Component.text("Usage: /webgui bind region <region> <url> [enter|leave] [gui|hud]", NamedTextColor.RED));
-            return;
-        }
-        plugin.regions().bind(region, null, parsed[0], enter, hud);
-        String note = plugin.regions().worldGuard() ? "" : " (WorldGuard is not installed: it does nothing until it is)";
-        sender.sendMessage(Component.text("WebGUI: " + (enter ? "entering" : "leaving") + " region " + region + " opens "
-                + parsed[0] + (hud ? " as the HUD" : "") + note, NamedTextColor.GREEN));
-    }
-
-    /** The URL, quoted when it has spaces, then the words after it; null when there is no URL. */
-    static String[] urlAndWords(String[] args) {
-        String rest = String.join(" ", args).strip();
-        String url;
-        String tail;
-        if (rest.startsWith("\"") && rest.indexOf('"', 1) > 0) {
-            int close = rest.indexOf('"', 1);
-            url = rest.substring(1, close);
-            tail = rest.substring(close + 1).strip();
-        } else {
-            int space = rest.indexOf(' ');
-            url = space < 0 ? rest : rest.substring(0, space);
-            tail = space < 0 ? "" : rest.substring(space + 1).strip();
-        }
-        if (url.isEmpty()) {
-            return null;
-        }
-        List<String> out = new ArrayList<>();
-        out.add(url);
-        if (!tail.isEmpty()) {
-            out.addAll(Arrays.asList(tail.split("\\s+")));
-        }
-        return out.toArray(new String[0]);
     }
 
     // --- NPCs -----------------------------------------------------------------------------
@@ -314,18 +249,6 @@ final class RuleCommands {
             }
             if (bind && args.length == 4) {
                 return Commands.filter(List.of("true", "false"), last);
-            }
-            return List.of();
-        }
-        if (kind.equals("region")) {
-            if (args.length == 2) {
-                return List.of();
-            }
-            if (bind && args.length == 3) {
-                return Commands.filter(List.of("https://", "webgui://"), last);
-            }
-            if (bind && args.length >= 4 && args.length <= 5) {
-                return Commands.filter(List.of("enter", "leave", "gui", "hud"), last);
             }
             return List.of();
         }

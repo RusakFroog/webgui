@@ -35,9 +35,8 @@ public final class WebviewClientEmit {
             land.webgui.screen.WorldScreens.onMessage(jsonPayload);
             return;
         }
-        WebBrowser main = WebSession.browser();
-        WebBrowser hud  = WebSession.hudBrowser();
-        if (main == null && hud == null) return;
+        WebBrowser page = WebSession.browser();
+        if (page == null) return;
 
         // GSON.toJson produces a properly escaped JS string literal, e.g. "\"my\\\"event\""
         String encodedName = GSON.toJson(eventName);
@@ -51,42 +50,19 @@ public final class WebviewClientEmit {
                 + "window.dispatchEvent(new CustomEvent('webgui:'+n,{detail:d}));"
                 + "})();";
 
-        if (main != null) executeJs(main, js);
-        if (hud != null && hud != main) executeJs(hud, js);
+        executeJs(page, js);
     }
 
     /**
-     * Emits the death payload and leaves it on {@code window.webgui.death}.
-     *
-     * The event fires once, right after the document loads, so a bundle that only starts
-     * subscribing from a component would miss it entirely. The snapshot gives such code
-     * something to read, exactly as {@code window.webgui.client} and {@code .entity} do.
-     */
-    public static void dispatchDeath(String jsonPayload) {
-        WebBrowser main = WebSession.browser();
-        if (main == null) return;
-        String data = (jsonPayload == null || jsonPayload.isBlank()) ? "null" : jsonPayload;
-        String js = "(function(){"
-                + "var d=" + data + ";"
-                + "if(typeof window.webgui==='undefined')window.webgui={};"
-                + "window.webgui.death=d;"
-                + "window.dispatchEvent(new CustomEvent('webgui:death',{detail:d}));"
-                + "})();";
-        executeJs(main, js);
-    }
-
-    /**
-     * Like {@link #dispatch}, but only to pages whose origin the server trusts — for what the
+     * Like {@link #dispatch}, but only to a page whose origin the server trusts — for what the
      * player would not want any page to see.
      */
     static void dispatchToTrusted(String eventName, String jsonPayload) {
         String js = "(function(){var d=" + jsonPayload + ";"
                 + "window.dispatchEvent(new CustomEvent('webgui:'+" + GSON.toJson(eventName) + ",{detail:d}));"
                 + "})();";
-        WebBrowser main = WebSession.browser();
-        WebBrowser hud  = WebSession.hudBrowser();
-        if (main != null && WebGUITrustedOrigins.isTrusted(main.getURL())) executeJs(main, js);
-        if (hud != null && hud != main && WebGUITrustedOrigins.isTrusted(hud.getURL())) executeJs(hud, js);
+        WebBrowser page = WebSession.browser();
+        if (page != null && WebGUITrustedOrigins.isTrusted(page.getURL())) executeJs(page, js);
     }
 
     private static void executeJs(WebBrowser browser, String js) {

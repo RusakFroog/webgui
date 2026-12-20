@@ -19,11 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.resources.ResourceLocation;
-*///? }
 
 /**
  * The game's own font, as a TrueType file a page can use.
@@ -225,17 +221,7 @@ public final class WebGUIGameFont {
         return colon < 0 ? new String[] {"minecraft", id} : new String[] {id.substring(0, colon), id.substring(colon + 1)};
     }
 
-    //? if >=1.21.5 {
     private static Identifier id(String namespace, String path) {
         return Identifier.fromNamespaceAndPath(namespace, path);
     }
-    //? } else if >=1.21 {
-    /*private static ResourceLocation id(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
-    }
-    *///? } else {
-    /*private static ResourceLocation id(String namespace, String path) {
-        return new ResourceLocation(namespace, path);
-    }
-    *///? }
 }

@@ -6,6 +6,7 @@
   "client": [
     "BossBarHideMixin",
     "BossHealthOverlayAccessor",
+    "DeathScreenMixin",
     "HudAccessor",
     "MouseMixin",
     "VanillaHudMixin",

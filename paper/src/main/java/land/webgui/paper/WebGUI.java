@@ -6,7 +6,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 /**
- * WebGUI for other plugins: open pages, talk to them, and hear back through
+ * WebGUI for other plugins: talk to the page, and hear back through
  * {@link PageEventReceivedEvent}. The counterpart of the mod's {@code WebviewApi}, with the same
  * behaviour: every page URL gets the player's signed token, and nothing is sent to a client that
  * cannot receive it.
@@ -28,27 +28,12 @@ public final class WebGUI {
     }
 
     /**
-     * Opens a full-screen page.
-     *
-     * @return false when the player's client has no WebGUI, or one too old to receive it
-     * @throws IllegalArgumentException when the URL is longer than a client accepts
-     */
-    public static boolean openGui(Player player, String url) {
-        return plugin().pages().open(player, Protocol.MODE_GUI, url);
-    }
-
-    /** Opens a page as a transparent overlay. Same results as {@link #openGui}. */
-    public static boolean openHud(Player player, String url) {
-        return plugin().pages().open(player, Protocol.MODE_HUD, url);
-    }
-
-    /**
-     * Sends an event to the player's open page, where {@code webgui.on(eventName, ...)} receives it.
+     * Sends an event to the player's page, where {@code webgui.on(eventName, ...)} receives it.
      *
      * @param json the event's data, as JSON text
      * @return false when the client cannot receive it
      */
-    public static boolean emitToPage(Player player, String eventName, String json) {
+    public static boolean emitWeb(Player player, String eventName, String json) {
         return plugin().pages().emit(player, eventName, json);
     }
 
@@ -62,11 +47,6 @@ public final class WebGUI {
      */
     public static boolean showToast(Player player, String title, String description, String icon) {
         return plugin().pages().toast(player, title, description, icon);
-    }
-
-    /** Sets the page the player's main-menu key opens; empty clears it. */
-    public static boolean sendMainMenuUrl(Player player, String url) {
-        return plugin().pages().mainMenu(player, url);
     }
 
     /**

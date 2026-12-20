@@ -7,11 +7,7 @@ import java.util.Deque;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.resources.ResourceLocation;
-*///? }
 
 /**
  * A game sound played for a page, such as {@code minecraft:ui.button.click}, so a page's
@@ -44,11 +40,7 @@ public final class WebSound {
         if (id == null || id.isBlank()) {
             return false;
         }
-        //? if >=1.21.5 {
         Identifier key = Identifier.tryParse(id);
-        //? } else {
-        /*ResourceLocation key = ResourceLocation.tryParse(id);
-        *///? }
         Minecraft mc = Minecraft.getInstance();
         if (key == null || mc.getSoundManager().getSoundEvent(key) == null) {
             WebGUIMod.LOGGER.debug("webgui: unknown sound {}", id);
@@ -60,12 +52,7 @@ public final class WebSound {
         }
         float volume = number(spec, "volume", 1f, 0f, 1f);
         float pitch = number(spec, "pitch", 1f, 0.5f, 2f);
-        //? if >26.3 {
-        /*mc.getSoundManager().play(SimpleSoundInstance.forUI(
-                net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(key)), pitch, volume));
-        *///? } else {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(key), pitch, volume));
-        //? }
         return true;
     }
 

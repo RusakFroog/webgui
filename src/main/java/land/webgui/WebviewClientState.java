@@ -49,11 +49,7 @@ final class WebviewClientState {
 
     static void addPlayer(JsonObject o, LocalPlayer player) {
         Inventory inv = player.getInventory();
-        //? if >=1.21.5 {
         o.addProperty("selectedSlot", inv.getSelectedSlot());
-        //? } else {
-        /*o.addProperty("selectedSlot", inv.selected);
-        *///? }
         JsonArray hotbar = new JsonArray();
         for (int i = 0; i < MAIN_FIRST; i++) {
             hotbar.add(item(inv.getItem(i)));
@@ -76,11 +72,7 @@ final class WebviewClientState {
         JsonArray effects = new JsonArray();
         for (MobEffectInstance effect : player.getActiveEffects()) {
             JsonObject e = new JsonObject();
-            //? if >=1.21 {
             e.addProperty("id", String.valueOf(BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value())));
-            //? } else {
-            /*e.addProperty("id", String.valueOf(BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect())));
-            *///? }
             e.addProperty("amplifier", effect.getAmplifier());
             // In ticks; -1 for an effect without an end, such as a beacon's.
             e.addProperty("duration", effect.isInfiniteDuration() ? -1 : effect.getDuration());
@@ -121,31 +113,19 @@ final class WebviewClientState {
         JsonObject world = new JsonObject();
         // The overworld's clock, which is what the game's own day counter and /time query
         // daytime show in every dimension.
-        //? if >=26 {
-        /*long dayTime = level.getOverworldClockTime();
-        *///? } else {
         long dayTime = level.getDayTime();
-        //? }
         world.addProperty("time", Math.floorMod(dayTime, 24_000L));
         world.addProperty("day", Math.floorDiv(dayTime, 24_000L));
         world.addProperty("weather", level.isThundering() ? "thunder" : level.isRaining() ? "rain" : "clear");
         BlockPos at = player.blockPosition();
-        //? if >=1.21.5 {
         world.addProperty("biome", level.getBiome(at).unwrapKey().map(k -> k.identifier().toString()).orElse(""));
-        //? } else {
-        /*world.addProperty("biome", level.getBiome(at).unwrapKey().map(k -> k.location().toString()).orElse(""));
-        *///? }
         JsonObject light = new JsonObject();
         light.addProperty("block", level.getLightEngine().getLayerListener(LightLayer.BLOCK).getLightValue(at));
         light.addProperty("sky", level.getLightEngine().getLayerListener(LightLayer.SKY).getLightValue(at));
         world.add("light", light);
         o.add("world", world);
 
-        //? if >26.1.2 {
-        /*var hud = client.gui.hud;
-        *///? } else {
         var hud = client.gui;
-        //? }
         o.add("bossBars", bossBars(((BossHealthOverlayAccessor) hud.getBossOverlay()).webgui$events().values()));
         o.add("sidebar", sidebar(level, player));
 
@@ -196,14 +176,6 @@ final class WebviewClientState {
         Scoreboard board = level.getScoreboard();
         Objective objective = null;
         PlayerTeam team = board.getPlayersTeam(player.getScoreboardName());
-        //? if >26.1.2 {
-        /*if (team != null) {
-            objective = team.getColor().map(c -> board.getDisplayObjective(c.displaySlot())).orElse(null);
-        }
-        if (objective == null) {
-            objective = board.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
-        }
-        *///? } else if >=1.21 {
         if (team != null) {
             var slot = net.minecraft.world.scores.DisplaySlot.teamColorToSlot(team.getColor());
             if (slot != null) {
@@ -213,20 +185,11 @@ final class WebviewClientState {
         if (objective == null) {
             objective = board.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
         }
-        //? } else {
-        /*if (team != null && team.getColor().getId() >= 0) {
-            objective = board.getDisplayObjective(3 + team.getColor().getId());
-        }
-        if (objective == null) {
-            objective = board.getDisplayObjective(1);
-        }
-        *///? }
         if (objective == null) {
             return JsonNull.INSTANCE;
         }
 
         JsonArray lines = new JsonArray();
-        //? if >=1.21 {
         var format = objective.numberFormatOrDefault(net.minecraft.network.chat.numbers.StyledFormat.SIDEBAR_DEFAULT);
         List<net.minecraft.world.scores.PlayerScoreEntry> entries = new ArrayList<>();
         for (var entry : board.listPlayerScores(objective)) {
@@ -241,21 +204,6 @@ final class WebviewClientState {
             Component name = PlayerTeam.formatNameForTeam(board.getPlayersTeam(entry.owner()), entry.ownerName());
             lines.add(line(name, entry.formatValue(format).getString()));
         }
-        //? } else {
-        /*List<net.minecraft.world.scores.Score> scores = new ArrayList<>();
-        for (var score : board.getPlayerScores(objective)) {
-            if (score.getOwner() != null && !score.getOwner().startsWith("#")) {
-                scores.add(score);
-            }
-        }
-        // The game sorts them lowest first and shows the last fifteen, highest on top.
-        java.util.Collections.reverse(scores);
-        for (int i = 0; i < Math.min(SIDEBAR_LINES, scores.size()); i++) {
-            var score = scores.get(i);
-            Component name = PlayerTeam.formatNameForTeam(board.getPlayersTeam(score.getOwner()), Component.literal(score.getOwner()));
-            lines.add(line(name, String.valueOf(score.getScore())));
-        }
-        *///? }
 
         JsonObject sidebar = new JsonObject();
         sidebar.addProperty("title", objective.getDisplayName().getString());

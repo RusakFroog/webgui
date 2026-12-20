@@ -1,7 +1,5 @@
 .gradle/
 build/
-versions/**/.gradle/
-versions/**/build/
 /*.jar
 bin/
 

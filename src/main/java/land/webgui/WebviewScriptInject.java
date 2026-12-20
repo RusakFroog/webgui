@@ -23,16 +23,16 @@ public final class WebviewScriptInject {
      * @param screenJson {@code {"id":..,"width":..,"height":..}}, width and height in blocks
      */
     public static String screenBridgeSetup(String assetsBase, String screenJson) {
-        return bridgeSetup(assetsBase, false) + """
+        return bridgeSetup(assetsBase) + """
                 (function () {
                   // The screen in the world this page is on. Present only there, so a page
-                  // can tell a wall display from a window the player opened.
+                  // can tell a wall display from the player's own page.
                   window.webgui.screen = %s;
                 })();
                 """.formatted(screenJson);
     }
 
-    public static String bridgeSetup(String assetsBase, boolean hudMode) {
+    public static String bridgeSetup(String assetsBase) {
         // Encoded rather than interpolated: it is a URL built at runtime, and a quote in
         // it would turn this whole script into a syntax error at the worst moment.
         String base = GSON.toJson(assetsBase == null ? "" : assetsBase);
@@ -44,16 +44,12 @@ public final class WebviewScriptInject {
                   // Where this server's own files live, so a page can build a URL to one
                   // without knowing which port the local page server ended up on.
                   window.webgui.assetsBase = %s;
-                  // Whether this page is the HUD overlay rather than a full screen. A HUD
-                  // is sized for glanceable content, so a page worth writing for both
-                  // needs to know which one it is in.
-                  window.webgui.isHud = %s;
                   // The game's own resources, as the player's resource packs have them:
                   // gameAssets + 'minecraft/textures/item/diamond.png'.
                   window.webgui.gameAssets = %s;
                   // A stylesheet declaring the game's own font as "Minecraft":
                   // <link rel="stylesheet" href="..."> and font-family: Minecraft.
-                  window.webgui.gameFont = %s;""".formatted(base, hudMode, gameAssets, gameFont) + """
+                  window.webgui.gameFont = %s;""".formatted(base, gameAssets, gameFont) + """
 
                   // webgui://whatever.html, as a link a page can actually click.
                   //
@@ -107,9 +103,14 @@ public final class WebviewScriptInject {
                       });
                     };
                   }
-                  if (typeof window.webgui.closeGui !== 'function') {
-                    window.webgui.closeGui = function () {
-                      window.webgui.postToGame({ channel: 'close' });
+                  if (typeof window.webgui.focus !== 'function') {
+                    // The cursor, the mouse and the keyboard: webgui:focus when the page has
+                    // them, webgui:blur when it no longer does, however that came about.
+                    window.webgui.focus = function () {
+                      window.webgui.postToGame({ channel: 'focus' });
+                    };
+                    window.webgui.unfocus = function () {
+                      window.webgui.postToGame({ channel: 'unfocus' });
                     };
                   }
                   if (typeof window.webgui.showToast !== 'function') {
@@ -131,7 +132,7 @@ public final class WebviewScriptInject {
                   if (typeof window.webgui.hideVanilla !== 'function') {
                     // Vanilla HUD elements this page draws itself, hidden while it is on screen.
                     window.webgui.hideVanilla = function (elements) {
-                      window.webgui.postToGame({ channel: 'vanilla', hud: !!window.webgui.isHud,
+                      window.webgui.postToGame({ channel: 'vanilla',
                         hide: Array.isArray(elements) ? elements.map(String) : [] });
                     };
                   }
@@ -167,10 +168,10 @@ public final class WebviewScriptInject {
                     };
                   }
                   if (typeof window.webgui.registerHotkey !== 'function') {
-                    // A key the HUD page hears while the player plays: webgui:hotkey when it
+                    // A key the page hears while the player plays: webgui:hotkey when it
                     // goes down, webgui:hotkeyup when it comes up, both with { id }. Resolves
                     // to false when the key was not given: unknown, already the game's, page
-                    // hotkeys switched off, or this page is not the HUD.
+                    // hotkeys switched off, or this page is on a screen in the world.
                     window.webgui.registerHotkey = function (spec) {
                       var s = spec || {};
                       return new Promise(function (resolve) {
@@ -186,11 +187,6 @@ public final class WebviewScriptInject {
                     };
                     window.webgui.unregisterHotkey = function (id) {
                       window.webgui.postToGame({ channel: 'hotkey', op: 'unregister', id: String(id) });
-                    };
-                  }
-                  if (typeof window.webgui.respawn !== 'function') {
-                    window.webgui.respawn = function () {
-                      window.webgui.postToGame({ channel: 'respawn' });
                     };
                   }
                   if (typeof window.webgui.on !== 'function') {

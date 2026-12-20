@@ -11,19 +11,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
-//? if >=26 {
-/*import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.resources.Identifier;
-*///? } else if >=1.21.5 {
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
-import net.minecraft.resources.ResourceLocation;
-*///? }
 
 /**
  * A toast in the corner of the screen, the way the game announces an advancement: the same
@@ -50,19 +40,13 @@ public final class WebToast implements Toast {
     private static final int TITLE_COLOR = 0xFFFFFF00;
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
-    //? if >=1.21.5 {
     private static final Identifier BACKGROUND = Identifier.withDefaultNamespace("toast/advancement");
-    //? } else if >=1.20.2 {
-    /*private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("toast/advancement");
-    *///? }
 
     private final Component title;
     private final Component description;
     private final ItemStack icon;
     private final long millis;
-    //? if >=1.21.5 {
     private Visibility wanted = Visibility.SHOW;
-    //? }
 
     private WebToast(Component title, Component description, ItemStack icon, long millis) {
         this.title = title;
@@ -103,14 +87,7 @@ public final class WebToast implements Toast {
                 item(text(spec, "icon")),
                 millis);
         Minecraft mc = Minecraft.getInstance();
-        // 26.2 moved the toast manager from Minecraft into Gui.
-        //? if >26.1.2 {
-        /*mc.gui.toastManager().addToast(toast);
-        *///? } else if >=1.21.5 {
         mc.getToastManager().addToast(toast);
-        //? } else {
-        /*mc.getToasts().addToast(toast);
-        *///? }
         return true;
     }
 
@@ -140,11 +117,7 @@ public final class WebToast implements Toast {
         if (id == null || id.isBlank()) {
             return ItemStack.EMPTY;
         }
-        //? if >=1.21.5 {
         Identifier key = Identifier.tryParse(id);
-        //? } else {
-        /*ResourceLocation key = ResourceLocation.tryParse(id);
-        *///? }
         if (key == null) {
             return ItemStack.EMPTY;
         }
@@ -168,29 +141,6 @@ public final class WebToast implements Toast {
 
     // --- drawing, which every version does differently ----------------------------------------
 
-    //? if >=26 {
-    /*@Override
-    public Visibility getWantedVisibility() {
-        return wanted;
-    }
-
-    @Override
-    public void update(ToastManager manager, long visibleMillis) {
-        wanted = visibleMillis >= millis ? Visibility.HIDE : Visibility.SHOW;
-    }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long visibleMillis) {
-        graphics.blitSprite(land.webgui.compat.Pipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
-        graphics.text(font, line(font, title), textX(), titleY(), TITLE_COLOR, false);
-        if (description != null) {
-            graphics.text(font, line(font, description), textX(), 18, TEXT_COLOR, false);
-        }
-        if (!icon.isEmpty()) {
-            graphics.fakeItem(icon, 8, 8);
-        }
-    }
-    *///? } else if >=1.21.5 {
     @Override
     public Visibility getWantedVisibility() {
         return wanted;
@@ -203,7 +153,7 @@ public final class WebToast implements Toast {
 
     @Override
     public void render(GuiGraphics graphics, Font font, long visibleMillis) {
-        graphics.blitSprite(land.webgui.compat.Pipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
         graphics.drawString(font, line(font, title), textX(), titleY(), TITLE_COLOR, false);
         if (description != null) {
             graphics.drawString(font, line(font, description), textX(), 18, TEXT_COLOR, false);
@@ -212,23 +162,4 @@ public final class WebToast implements Toast {
             graphics.renderFakeItem(icon, 8, 8);
         }
     }
-    //? } else {
-    /*@Override
-    public Visibility render(GuiGraphics graphics, ToastComponent toasts, long visibleMillis) {
-        Font font = toasts.getMinecraft().font;
-        //? if >=1.20.2 {
-        graphics.blitSprite(BACKGROUND, 0, 0, width(), height());
-        //? } else {
-        graphics.blit(TEXTURE, 0, 0, 0, 0, width(), height());
-        //? }
-        graphics.drawString(font, line(font, title), textX(), titleY(), TITLE_COLOR, false);
-        if (description != null) {
-            graphics.drawString(font, line(font, description), textX(), 18, TEXT_COLOR, false);
-        }
-        if (!icon.isEmpty()) {
-            graphics.renderFakeItem(icon, 8, 8);
-        }
-        return visibleMillis >= millis ? Visibility.HIDE : Visibility.SHOW;
-    }
-    *///? }
 }

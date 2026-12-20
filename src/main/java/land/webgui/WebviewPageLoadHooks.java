@@ -34,15 +34,10 @@ public final class WebviewPageLoadHooks {
                 // lose the bridge.
                 injectBridgeScript(active);
 
-                // A new document starts with every vanilla element shown; it hides what it
-                // draws itself once its scripts run.
-                if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
-                    WebVanillaHud.clearHud();
-                    WebHudOverlay.onHudBrowserLoadStart(active);
-                } else if (WebSession.mode() == WebSession.Mode.GUI_SCREEN) {
-                    WebVanillaHud.clearGui();
-                    WebViewScreen.onGuiBrowserLoadStart(active);
-                }
+                // A new document starts without the input and with every vanilla element shown;
+                // it asks for what it needs once its scripts run.
+                Minecraft mc = Minecraft.getInstance();
+                mc.execute(() -> WebSession.pageGone(mc, active));
             }
 
             @Override
@@ -53,23 +48,10 @@ public final class WebviewPageLoadHooks {
                 injectBridgeScript(active);
 
                 Minecraft mc = Minecraft.getInstance();
-                if (mc != null) {
-                    mc.execute(() -> WebviewClientBridge.pushAfterDocumentLoad(mc));
-                }
-
-                // The death payload lands while this page is still being created, so
-                // an immediate emit would arrive before any listener exists. Replay it
-                // now that the document is up.
-                String death = WebGUIDeathScreen.info();
-                if (death != null && WebGUIDeathScreen.active()) {
-                    WebviewClientEmit.dispatchDeath(death);
-                }
-
-                if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
-                    WebHudOverlay.onHudBrowserLoadFinished(active);
-                } else if (WebSession.mode() == WebSession.Mode.GUI_SCREEN) {
-                    WebViewScreen.onGuiBrowserLoadFinished(active);
-                }
+                mc.execute(() -> {
+                    WebviewClientBridge.pushAfterDocumentLoad(mc);
+                    WebHudOverlay.onPageLoaded(active);
+                });
             }
 
             @Override
@@ -78,19 +60,19 @@ public final class WebviewPageLoadHooks {
                 WebBrowser active = WebSession.browser();
                 if (active == null || browser != active) return;
 
-                // A death page that will not load would otherwise leave the player
-                // staring at nothing with no way to respawn, so let Escape out.
-                if (WebGUIDeathScreen.active()) {
-                    WebGUIDeathScreen.setLoadFailed(true);
-                    WebGUIMod.LOGGER.warn("webgui: death page failed to load ({}): {} — Escape will respawn instead",
-                            errorText, failedUrl);
-                }
+                WebGUIMod.LOGGER.warn("webgui: the server's page failed to load ({}): {}", errorText, failedUrl);
+                Minecraft.getInstance().execute(() -> WebHudOverlay.onPageLoaded(active));
+            }
 
-                if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
-                    WebHudOverlay.onHudBrowserLoadFinished(active);
-                } else if (WebSession.mode() == WebSession.Mode.GUI_SCREEN) {
-                    WebViewScreen.onGuiBrowserLoadFinished(active);
-                }
+            @Override
+            public void onRendererGone(WebBrowser browser, String reason) {
+                WebBrowser active = WebSession.browser();
+                if (active == null || browser != active) return;
+
+                WebGUIMod.LOGGER.error("webgui: the server's page crashed ({})", reason);
+                PageHotkeys.onLoadStart(browser);
+                Minecraft mc = Minecraft.getInstance();
+                mc.execute(() -> WebSession.pageGone(mc, active));
             }
         });
     }
@@ -98,7 +80,7 @@ public final class WebviewPageLoadHooks {
     private static void injectBridgeScript(WebBrowser browser) {
         try {
             String url = browser.getURL();
-            browser.executeJavaScript(WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), WebSession.mode() == WebSession.Mode.HUD_OVERLAY), url != null ? url : "", 0);
+            browser.executeJavaScript(WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base()), url != null ? url : "", 0);
         } catch (Throwable t) {
             WebGUIMod.LOGGER.debug("webgui bridge inject: {}", t.toString());
         }

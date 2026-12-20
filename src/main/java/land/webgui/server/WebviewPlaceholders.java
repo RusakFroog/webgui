@@ -29,11 +29,6 @@ public final class WebviewPlaceholders {
         return player(template.replace("{item_id}", itemId).replace("{item_tag}", itemTag), player);
     }
 
-    /** For the page opened on join: whether this is the player's first visit, and the player. */
-    public static String resolveJoin(String template, ServerPlayer player, boolean firstJoin) {
-        return player(template.replace("{first_join}", Boolean.toString(firstJoin)), player);
-    }
-
     private static String player(String template, ServerPlayer player) {
         return template
                 .replace("{player_name}", player.getName().getString())
@@ -41,18 +36,9 @@ public final class WebviewPlaceholders {
                 .replace("{player_language}", language(player));
     }
 
-    /**
-     * The language the player's game is set to, e.g. {@code en_us}.
-     *
-     * <p>Empty on 1.20.1: the server there reads the setting from the client's packet and keeps
-     * only what it acts on, which is not the language.
-     */
+    /** The language the player's game is set to, e.g. {@code en_us}. */
     static String language(ServerPlayer player) {
-        //? if >=1.20.2 {
         String language = player.clientInformation().language();
         return language == null ? "" : language;
-        //? } else {
-        /*return "";
-        *///? }
     }
 }

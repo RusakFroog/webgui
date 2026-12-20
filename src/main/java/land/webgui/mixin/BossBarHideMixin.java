@@ -16,11 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BossHealthOverlay.class)
 public abstract class BossBarHideMixin {
 
-    //? if >=26 {
-    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    *///? } else {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    //? }
     private void webgui$hideBossBars(CallbackInfo ci) {
         if (WebVanillaHud.hidden(WebVanillaHud.Element.BOSSBAR)) {
             ci.cancel();

@@ -98,6 +98,10 @@ public final class OffscreenBrowser extends CefBrowser_N implements CefRenderHan
         /** The cursor the page wants, as Chromium's own cursor type. */
         default void onCursor(int cursorType) {
         }
+
+        /** The process drawing the page died; nothing is painted until it loads again. */
+        default void onRendererGone(String reason) {
+        }
     }
 
     /** Does nothing, for a browser nobody has claimed yet. */

@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import land.webgui.protocol.BlockTypeRules;
 import land.webgui.protocol.ItemRules;
-import land.webgui.protocol.Protocol;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.NamespacedKey;
@@ -277,7 +276,7 @@ final class Bindings implements Listener {
 
     void open(Player player, String url, String contextJson, String what) {
         try {
-            if (plugin.pages().open(player, Protocol.MODE_GUI, url, contextJson)) {
+            if (plugin.pages().open(player, url, contextJson)) {
                 return;
             }
         } catch (IllegalArgumentException tooLong) {

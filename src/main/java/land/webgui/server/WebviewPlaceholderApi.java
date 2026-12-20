@@ -44,7 +44,7 @@ public final class WebviewPlaceholderApi {
 
     private WebviewPlaceholderApi() {}
 
-    /** Answers pages' requests. Call once, at startup, on both loaders. */
+    /** Answers pages' requests. Call once, at startup. */
     public static void register() {
         WebviewApi.onPageEvent(CHANNEL, WebviewPlaceholderApi::answer);
     }

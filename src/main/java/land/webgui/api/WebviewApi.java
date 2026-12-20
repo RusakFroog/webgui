@@ -22,12 +22,6 @@ public final class WebviewApi {
     public static void openGui(ServerPlayer player, String url) {
         WebviewNetworking.openGui(player, url);
     }
-    public static void openHud(ServerPlayer player, String url) {
-        WebviewNetworking.openHud(player, url);
-    }
-    public static void sendMainMenuUrl(ServerPlayer player, String url) {
-        WebviewNetworking.sendMainMenuUrl(player, url);
-    }
 
     /**
      * Shows a toast in the corner of the player's screen, like an advancement, whether or not
@@ -55,15 +49,8 @@ public final class WebviewApi {
         WebviewNetworking.emitToPage(player, eventName, jsonPayload);
     }
     public static void onPageEvent(String channel, BiConsumer<ServerPlayer, String> handler) {
-        // The only thing that still differs here: Fabric has an event bus of its own, and
-        // NeoForge is handed a plain list. Everything around it is now the same on both.
-        //? if fabric {
         WebviewServerEvents.PAGE_EVENT.register(
                 (player, ch, payload) -> { if (ch.equals(channel)) handler.accept(player, payload); });
-        //? } else {
-        /*WebviewServerEvents.registerHandler(
-                (player, ch, payload) -> { if (ch.equals(channel)) handler.accept(player, payload); });*/
-        //? }
     }
 
     /**

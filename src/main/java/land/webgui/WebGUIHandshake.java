@@ -52,13 +52,8 @@ public final class WebGUIHandshake {
         if (client.player != null) {
             // 26 dropped Player.displayClientMessage and gave LocalPlayer its own
             // sendSystemMessage instead.
-            //? if >=26 {
-            /*client.player.sendSystemMessage(
-                    Component.literal(mismatchText(protocol, serverVersion)).withStyle(ChatFormatting.RED));
-            *///? } else {
             client.player.displayClientMessage(
                     Component.literal(mismatchText(protocol, serverVersion)).withStyle(ChatFormatting.RED), false);
-            //? }
         }
     }
 }

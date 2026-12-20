@@ -1,6 +1,5 @@
 package land.webgui.paper;
 
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -41,10 +40,6 @@ final class Clients implements Listener {
     private final WebGUIPaper plugin;
     /** Players already greeted, so a client that registers twice is greeted once. */
     private final Set<UUID> greeted = ConcurrentHashMap.newKeySet();
-    /** Whether each online player was new to the server when they joined. */
-    private final Map<UUID, Boolean> firstJoin = new ConcurrentHashMap<>();
-    /** Players whose join page has been queued this visit, so a second AuthMe login does not reopen it. */
-    private final Set<UUID> joinPageQueued = ConcurrentHashMap.newKeySet();
 
     Clients(WebGUIPaper plugin) {
         this.plugin = plugin;
@@ -75,9 +70,6 @@ final class Clients implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        // Here and not later: once the player is in, the server counts them as having played.
-        firstJoin.put(player.getUniqueId(), !player.hasPlayedBefore());
-        plugin.updates().notifyOnJoin(player);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && kind(player) == Kind.CURRENT) {
                 welcome(player);
@@ -93,90 +85,24 @@ final class Clients implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         greeted.remove(event.getPlayer().getUniqueId());
-        firstJoin.remove(event.getPlayer().getUniqueId());
-        joinPageQueued.remove(event.getPlayer().getUniqueId());
         plugin.limiter().forget(event.getPlayer().getUniqueId());
-        plugin.pages().forgetMainMenu(event.getPlayer().getUniqueId());
     }
 
-    /** Hello, then the config, then the auto HUD: what a mod server sends a client with WebGUI. */
+    /** Hello, then the config, the app page in it: what a mod server sends a client with WebGUI. */
     private void welcome(Player player) {
         if (!player.isOnline() || !greeted.add(player.getUniqueId())) {
             return;
         }
         plugin.pages().hello(player, plugin.helloVersion());
         sendConfig(player);
-        AuthRequests auth = plugin.auth();
-        if (auth != null && !auth.loggedIn(player)) {
-            // The rest waits for AuthMe: loggedIn() below, once the player is in.
-            auth.joined(player);
-            return;
-        }
-        autoHud(player);
-        joinPage(player, 0);
     }
 
-    /** AuthMe logged the player in: what everyone else got on join, now with their token. */
-    void loggedIn(Player player) {
-        if (!player.isOnline() || !greeted(player)) {
-            return;
+    private void app(Player player, String url) {
+        try {
+            plugin.pages().app(player, url);
+        } catch (IllegalArgumentException tooLong) {
+            plugin.getLogger().warning("appUrl is too long to send once filled in: " + url);
         }
-        sendConfig(player);
-        // A moment later: the login page closes itself on this same login, and the client
-        // should not be tearing down one browser while it starts the HUD's.
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && greeted(player)) {
-                autoHud(player);
-            }
-        }, 20L);
-        joinPage(player, 20);
-    }
-
-    /** AuthMe logged the player out: the main menu goes back to the login page, tokens stop. */
-    void loggedOut(Player player) {
-        if (player.isOnline() && greeted(player)) {
-            sendConfig(player);
-        }
-    }
-
-    private void autoHud(Player player) {
-        PaperConfig config = plugin.config();
-        if (!config.autoHudOnJoin()) {
-            return;
-        }
-        String url = config.autoHudUrl();
-        if (url.isEmpty()) {
-            return;
-        }
-        if (plugin.pages().open(player, Protocol.MODE_HUD, url)) {
-            plugin.getLogger().info("Auto HUD for " + player.getName() + " -> " + url);
-        }
-    }
-
-    /** Queues the join page, once a visit, when the server has one for this player. */
-    private void joinPage(Player player, long after) {
-        PaperConfig config = plugin.config();
-        boolean first = firstJoin.getOrDefault(player.getUniqueId(), false);
-        if (config.joinPageUrl().isEmpty() || (config.joinPageFirstJoinOnly() && !first)
-                || !joinPageQueued.add(player.getUniqueId())) {
-            return;
-        }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            String template = plugin.config().joinPageUrl();
-            AuthRequests auth = plugin.auth();
-            if (template.isEmpty() || !player.isOnline() || !greeted(player) || (auth != null && !auth.loggedIn(player))) {
-                return;
-            }
-            String url = plugin.placeholders().expandUrl(player,
-                    Bindings.fillPlayer(template.replace("{first_join}", Boolean.toString(first)), player));
-            try {
-                if (plugin.pages().open(player, Protocol.MODE_GUI, url)) {
-                    plugin.getLogger().info("Join page for " + player.getName() + " -> " + template);
-                }
-            } catch (IllegalArgumentException tooLong) {
-                plugin.getLogger().warning("joinPage.url is too long to send once filled in: " + url);
-            }
-        }, after + config.joinPageDelayTicks());
     }
 
     /** The settings a client holds on to: on join, and again for everyone after a reload. */
@@ -186,9 +112,9 @@ final class Clients implements Listener {
         // Before any page URL: a webgui:// page cannot resolve until the client knows what exists.
         plugin.assets().sendManifest(player);
         // Ahead of any death: the client must know whether to hold back the vanilla screen.
-        plugin.pages().deathScreen(player, config.deathScreenUrl(), "");
-        // Empty included, so clearing mainMenuUrl reaches a player who was given one.
-        plugin.pages().mainMenu(player, config.mainMenuUrl());
+        plugin.pages().hideDeathScreen(player, config.hideDeathScreen());
+        // Empty included, so clearing appUrl reaches a player who was given one.
+        app(player, config.appUrl());
         // The screens in the world, from scratch: on join, and after a reload.
         plugin.screens().sync(player);
     }

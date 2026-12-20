@@ -1,9 +1,7 @@
 package land.webgui;
 
 import land.webgui.browser.WebBrowser;
-//? if <=26.2 {
 import org.lwjgl.glfw.GLFW;
-//? }
 
 /**
  * Sizing/scale helpers for the embedded browser. The browser view is the GUI's size in physical
@@ -16,15 +14,6 @@ final class WebViewLayout {
 
     /** OS content scale of the current window (e.g. 2 on a Retina display), or 1 if unknown. */
     static float contentScale() {
-        //? if >26.2 {
-        /*// The game answers this itself from 26.3, where there is no GLFW left to ask.
-        var client = net.minecraft.client.Minecraft.getInstance();
-        if (client == null || client.getWindow() == null) {
-            return 1f;
-        }
-        float density = client.getWindow().getPixelDensity();
-        return density > 0f ? density : 1f;
-        *///? } else {
         long handle = GLFW.glfwGetCurrentContext();
         if (handle == 0L) {
             return 1f;
@@ -33,7 +22,6 @@ final class WebViewLayout {
         float[] sy = new float[1];
         GLFW.glfwGetWindowContentScale(handle, sx, sy);
         return sx[0] > 0f ? sx[0] : 1f;
-        //? }
     }
 
     /**

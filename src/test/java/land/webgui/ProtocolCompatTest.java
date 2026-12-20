@@ -8,13 +8,9 @@ import land.webgui.protocol.Payloads;
 import land.webgui.protocol.Protocol;
 import org.junit.jupiter.api.Test;
 
-//? if >=1.20.5 {
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-//? } else {
-/*import net.minecraft.network.FriendlyByteBuf;
-*///? }
 
 /**
  * The mod and the Paper plugin must put the same bytes on the wire, or a client reads garbage
@@ -28,7 +24,6 @@ class ProtocolCompatTest {
     private static final String TEXT = "Привет, мир — 🌍 \"quoted\" \\ end";
     private static final String URL = "https://shop.example/ru/магазин?item=%D0%B0#top";
 
-    //? if >=1.20.5 {
     private static <T> byte[] encode(StreamCodec<RegistryFriendlyByteBuf, T> codec, T value) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         codec.encode(buf, value);
@@ -55,20 +50,11 @@ class ProtocolCompatTest {
 
     @Test
     void openWeb() {
-        var mod = new WebviewPayloads.OpenWebS2CPayload(Protocol.VERSION, Protocol.MODE_HUD, URL);
+        var mod = new WebviewPayloads.OpenWebS2CPayload(Protocol.VERSION, Protocol.MODE_APP, URL);
         var shared = new Payloads.OpenWeb(mod.protocolVersion(), mod.displayMode(), mod.url());
         assertArrayEquals(encode(WebviewPayloads.OpenWebS2CPayload.STREAM_CODEC, mod), shared.encode());
         assertEquals(mod, decode(WebviewPayloads.OpenWebS2CPayload.STREAM_CODEC, shared.encode()));
         assertEquals(shared, Payloads.OpenWeb.decode(encode(WebviewPayloads.OpenWebS2CPayload.STREAM_CODEC, mod)));
-    }
-
-    @Test
-    void mainMenu() {
-        var mod = new WebviewPayloads.WebUIMainMenuPayload(URL);
-        var shared = new Payloads.MainMenu(mod.url());
-        assertArrayEquals(encode(WebviewPayloads.WebUIMainMenuPayload.STREAM_CODEC, mod), shared.encode());
-        assertEquals(mod, decode(WebviewPayloads.WebUIMainMenuPayload.STREAM_CODEC, shared.encode()));
-        assertEquals(shared, Payloads.MainMenu.decode(encode(WebviewPayloads.WebUIMainMenuPayload.STREAM_CODEC, mod)));
     }
 
     @Test
@@ -108,12 +94,14 @@ class ProtocolCompatTest {
     }
 
     @Test
-    void deathScreen() {
-        var mod = new WebviewPayloads.WebviewDeathS2CPayload(URL, "{\"killer\":\"" + TEXT + "\"}");
-        var shared = new Payloads.DeathScreen(mod.url(), mod.infoJson());
-        assertArrayEquals(encode(WebviewPayloads.WebviewDeathS2CPayload.STREAM_CODEC, mod), shared.encode());
-        assertEquals(mod, decode(WebviewPayloads.WebviewDeathS2CPayload.STREAM_CODEC, shared.encode()));
-        assertEquals(shared, Payloads.DeathScreen.decode(encode(WebviewPayloads.WebviewDeathS2CPayload.STREAM_CODEC, mod)));
+    void hideDeathScreen() {
+        for (boolean hide : new boolean[] {true, false}) {
+            var mod = new WebviewPayloads.WebviewHideDeathScreenS2CPayload(hide);
+            var shared = new Payloads.HideDeathScreen(mod.hide());
+            assertArrayEquals(encode(WebviewPayloads.WebviewHideDeathScreenS2CPayload.STREAM_CODEC, mod), shared.encode());
+            assertEquals(mod, decode(WebviewPayloads.WebviewHideDeathScreenS2CPayload.STREAM_CODEC, shared.encode()));
+            assertEquals(shared, Payloads.HideDeathScreen.decode(encode(WebviewPayloads.WebviewHideDeathScreenS2CPayload.STREAM_CODEC, mod)));
+        }
     }
 
     @Test
@@ -152,68 +140,11 @@ class ProtocolCompatTest {
         assertArrayEquals(bytes, other.bytes());
         assertEquals(300, other.chunkIndex());
     }
-    //? } else {
-    /*// 1.20.1 has no payload codecs: the mod writes each payload field by field in
-    // WebviewNetworking. These write the same fields the same way and compare.
-    private static FriendlyByteBuf buf() {
-        return new FriendlyByteBuf(Unpooled.buffer());
-    }
-
-    private static byte[] bytes(FriendlyByteBuf buf) {
-        byte[] out = new byte[buf.readableBytes()];
-        buf.readBytes(out);
-        return out;
-    }
-
-    @Test
-    void openWeb() {
-        FriendlyByteBuf b = buf();
-        b.writeVarInt(Protocol.VERSION);
-        b.writeVarInt(Protocol.MODE_HUD);
-        b.writeUtf(URL, WebviewNetworking.MAX_URL_LENGTH);
-        assertArrayEquals(bytes(b), new Payloads.OpenWeb(Protocol.VERSION, Protocol.MODE_HUD, URL).encode());
-    }
-
-    @Test
-    void emitAndPageEvent() {
-        FriendlyByteBuf b = buf();
-        b.writeUtf("shop:buy", WebviewPayloads.MAX_EVENT_NAME_LENGTH);
-        b.writeUtf(TEXT, WebviewPayloads.MAX_EVENT_DATA_LENGTH);
-        byte[] mod = bytes(b);
-        assertArrayEquals(mod, new Payloads.EmitToPage("shop:buy", TEXT).encode());
-        assertArrayEquals(mod, new Payloads.PageEvent("shop:buy", TEXT).encode());
-        FriendlyByteBuf r = new FriendlyByteBuf(Unpooled.wrappedBuffer(new Payloads.PageEvent("shop:buy", TEXT).encode()));
-        assertEquals("shop:buy", r.readUtf(WebviewPayloads.MAX_EVENT_NAME_LENGTH));
-        assertEquals(TEXT, r.readUtf(WebviewPayloads.MAX_EVENT_DATA_LENGTH));
-    }
-
-    @Test
-    void hello() {
-        FriendlyByteBuf b = buf();
-        b.writeVarInt(Protocol.VERSION);
-        b.writeUtf("2.3.0+mc1.20.1", WebviewPayloads.MAX_VERSION_LENGTH);
-        assertArrayEquals(bytes(b), new Payloads.Hello(Protocol.VERSION, "2.3.0+mc1.20.1").encode());
-    }
-
-    @Test
-    void assetChunk() {
-        byte[] data = new byte[1000];
-        for (int i = 0; i < data.length; i++) {
-            data[i] = (byte) (i * 31);
-        }
-        FriendlyByteBuf b = buf();
-        b.writeUtf("app.js", WebviewPayloads.MAX_ASSET_PATH_LENGTH);
-        b.writeVarInt(300);
-        b.writeVarInt(70_000);
-        b.writeByteArray(data);
-        assertArrayEquals(bytes(b), new Payloads.AssetChunk("app.js", 300, 70_000, data).encode());
-    }
-    *///? }
 
     @Test
     void channelIdsMatch() {
         assertEquals(Protocol.Channel.OPEN_WEB.path(), WebviewPayloads.OPEN_WEB_CHANNEL.getPath());
-        assertEquals(Protocol.Channel.MAIN_MENU.path(), WebviewPayloads.MAIN_MENU_CHANNEL.getPath());
+        assertEquals(Protocol.Channel.HIDE_DEATH_SCREEN.path(), WebviewPayloads.HIDE_DEATH_SCREEN_CHANNEL.getPath());
         assertEquals(Protocol.Channel.PAGE_EVENT.id(), WebviewPayloads.PAGE_EVENT_CHANNEL.toString());
         assertEquals(Protocol.Channel.ASSET_CHUNK.id(), WebviewPayloads.ASSET_CHUNK_CHANNEL.toString());
     }

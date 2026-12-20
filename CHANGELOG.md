@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+Protocol 2: the server and every player need this build.
+
+### Changed
+- **One page per player.** `appUrl` opens on join and stays until the player leaves, instead of a HUD, a main menu and a browser for every GUI. `/webgui gui` and everything bound to a block, an entity, an item or a Citizens NPC open a route of that page, `webgui://index.html#/shop`; another file is refused, with a line in the log.
+- **Focus.** `webgui.focus()` gives the page the cursor and the keyboard, `webgui.unfocus()` gives them back. `webgui.focused` and the events `webgui:focus` and `webgui:blur` say who has them now; Esc is a blur too.
+- **The death screen.** `hideDeathScreen` replaces `deathScreenUrl`: the mod only holds the vanilla screen back and gives the page the focus, the rest is the server's. A page that did not load or crashed leaves the vanilla screen in place.
+- `WebGUI.emitToPage` is now `WebGUI.emitWeb` (Paper).
+
+### Removed
+- The settings `autoHudOnJoin`, `autoHudUrl`, `mainMenuUrl`, `joinPage` and `deathScreenUrl`, the F6 key, `/webgui hud`, and the starter pages.
+- For pages: `webgui.closeGui`, `webgui.respawn`, `webgui.isHud`, `client.webviewMode` and the `webgui:death` event.
+- For plugins: `WebGUI.openGui`, `openHud` and `sendMainMenuUrl` (Paper), `WebviewApi.openHud` and `sendMainMenuUrl` (mod).
+- The integrations with Vault (`webgui:economy`, `products`), LuckPerms (`webgui:permissions`, `pageMetaKeys`; Paper and the mod), AuthMe (`webgui:auth`, `loginPageUrl`) and Quests and BetonQuest (`webgui:quests`).
+- Pages on WorldGuard regions (`/webgui bind region`), and the Skript syntax.
+- The check for a newer version on Modrinth and GitHub, and `updateNotifyInChat`.
+- Builds for NeoForge and for every Minecraft but 1.21.11. The mod is an ordinary Gradle project now, without Stonecutter: its jar is in `build/libs/`. The Paper plugin still runs on 1.20.1 to 26.x.
+
 ## 2.10.0 - 2026-12-07
 
 Pages that work with the server's plugins, and more ways to open them: on join, from any block of a type, from other plugins' items, from Citizens NPCs and WorldGuard regions.

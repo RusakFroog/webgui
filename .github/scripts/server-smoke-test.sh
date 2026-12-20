@@ -4,19 +4,16 @@
 # "Done (…s)!" with the WebGUI mod initialized. Headless — no display needed
 # (a dedicated server never creates a GL context).
 #
-# Usage: server-smoke-test.sh <gradle-module> [timeout-seconds]
-#   e.g. server-smoke-test.sh :1.21.11-neoforge 360
+# Usage: server-smoke-test.sh [timeout-seconds]
 #
 # Exit 0 = server started with the mod; non-zero = never reached "Done", the mod
 # failed to init, or a mod-loading/startup crash was detected.
 
 set -uo pipefail
 
-MODULE="${1:?usage: server-smoke-test.sh <gradle-module> [timeout-seconds]}"
-TIMEOUT="${2:-360}"
+TIMEOUT="${1:-360}"
 
-NAME="${MODULE#:}"                 # strip leading ':'
-RUN_DIR="versions/${NAME}/run"
+RUN_DIR="run"
 mkdir -p "$RUN_DIR"
 printf 'eula=true\n' > "$RUN_DIR/eula.txt"
 # Flat world + tiny view distance keeps first-run world-gen fast.
@@ -26,20 +23,18 @@ printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nmax-
 LOG="$(mktemp)"
 cleanup() {
     kill -TERM "${GRADLE_PID:-}" 2>/dev/null || true
-    pkill -TERM -f 'net.neoforged.devlaunch.Main' 2>/dev/null || true
     pkill -TERM -f 'fabric.dli.env=server'        2>/dev/null || true
     pkill -TERM -f 'net.fabricmc.loader.impl.launch.knot.KnotServer' 2>/dev/null || true
     sleep 2
-    pkill -KILL -f 'net.neoforged.devlaunch.Main' 2>/dev/null || true
     pkill -KILL -f 'fabric.dli.env=server'        2>/dev/null || true
     pkill -KILL -f 'net.fabricmc.loader.impl.launch.knot.KnotServer' 2>/dev/null || true
 }
 trap cleanup EXIT
 
-echo "==> Booting ${MODULE}:runServer (timeout ${TIMEOUT}s)"
+echo "==> Booting runServer (timeout ${TIMEOUT}s)"
 # stdin from /dev/null: the console reader hits EOF and stops reading, but the
 # server keeps running — we stop it ourselves once it has started.
-./gradlew "${MODULE}:runServer" --console=plain --no-daemon </dev/null >"$LOG" 2>&1 &
+./gradlew :runServer --console=plain --no-daemon </dev/null >"$LOG" 2>&1 &
 GRADLE_PID=$!
 
 DONE_RE='Done \([0-9.]+s\)!'

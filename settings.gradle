@@ -1,43 +1,13 @@
 pluginManagement {
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
-        maven { url = 'https://maven.neoforged.net/releases' }
         mavenCentral()
         gradlePluginPortal()
     }
 }
 
-plugins {
-    id 'dev.kikugie.stonecutter' version '0.9.8'
-}
-
-stonecutter {
-    kotlinController = false
-    centralScript = 'build.gradle'
-
-    create(rootProject) {
-        // MC 26, both loaders. The game is unobfuscated from 26.1, so Fabric here builds
-        // with a different Loom plugin than the versions below — see the plugins block in
-        // build.gradle. One Gradle build still covers both eras.
-        version '26.4-fabric',      '26.4-fabric'
-        version '26.3-neoforge',    '26.3-neoforge'
-        version '26.3-fabric',      '26.3-fabric'
-        version '26.2-neoforge',    '26.2-neoforge'
-        version '26.2-fabric',      '26.2-fabric'
-        version '26.1.2-neoforge',  '26.1.2-neoforge'
-        version '26.1.2-fabric',    '26.1.2-fabric'
-        version '1.21.11-fabric',   '1.21.11-fabric'
-        version '1.21.11-neoforge', '1.21.11-neoforge'
-        version '1.21.1-fabric',    '1.21.1-fabric'
-        version '1.21.1-neoforge',  '1.21.1-neoforge'
-        version '1.20.1-fabric',    '1.20.1-fabric'
-        // 1.20.1-neoforge: net.neoforged.moddev 2.x targets NeoForge 1.20.4+
-        vcsVersion = '1.21.11-fabric'
-    }
-}
-
 rootProject.name = 'webgui'
 
-// The Paper plugin: a plain Java build next to the mod's Stonecutter targets. It shares the
-// protocol sources in protocol/ with them and is released with the same version.
+// The Paper plugin: a plain Java build next to the mod. It shares the protocol sources in
+// protocol/ with it and is released with the same version.
 include 'paper'

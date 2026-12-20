@@ -8,11 +8,9 @@ import java.util.Deque;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-//? if >=1.20.5 {
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.network.chat.ComponentSerialization;
-//? }
 
 /**
  * The chat, for pages: what arrives, as {@code webgui:chat} events, and what a page sends.
@@ -104,15 +102,11 @@ public final class WebviewChatBridge {
     /** The message as the game's own JSON text format, so a page can keep its colours. */
     static JsonElement toJson(Component message) {
         try {
-            //? if >=1.20.5 {
             var level = Minecraft.getInstance().level;
             DynamicOps<JsonElement> ops = level != null
                     ? level.registryAccess().createSerializationContext(JsonOps.INSTANCE)
                     : JsonOps.INSTANCE;
             return ComponentSerialization.CODEC.encodeStart(ops, message).result().orElse(JsonNull.INSTANCE);
-            //? } else {
-            /*return Component.Serializer.toJsonTree(message);
-            *///? }
         } catch (RuntimeException e) {
             // A component some mod built in a shape the codec refuses: the text still arrives.
             return JsonNull.INSTANCE;

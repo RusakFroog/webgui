@@ -33,7 +33,7 @@ final class PaperAssets {
         return plugin.config().serveBundledPages() && !store.isEmpty();
     }
 
-    /** Rescans the directory, creating it with a starter page and HUD the first time. */
+    /** Rescans the directory, creating it the first time. */
     void reload() {
         PaperConfig config = plugin.config();
         if (!config.serveBundledPages()) {
@@ -43,15 +43,7 @@ final class PaperAssets {
         }
         Path root = plugin.getDataFolder().toPath().resolve(config.bundledPagesDir());
         try {
-            if (!Files.exists(root)) {
-                Files.createDirectories(root);
-                writeStarter(root.resolve("index.html"), StarterPages.INDEX);
-                writeStarter(root.resolve("hud.html"), StarterPages.HUD);
-            }
-            // A server that has AuthMe gets a login page to start from, unless it named its own.
-            if (AuthRequests.present() && "webgui://login.html".equals(config.loginPageUrl())) {
-                writeStarter(root.resolve("login.html"), StarterPages.LOGIN);
-            }
+            Files.createDirectories(root);
         } catch (IOException e) {
             plugin.getLogger().warning("Could not create " + root + ": " + e.getMessage());
         }
@@ -65,13 +57,6 @@ final class PaperAssets {
         } else {
             plugin.getLogger().info("Serving " + scanned.fileCount() + " page file(s), " + scanned.totalBytes() / 1024
                     + " KiB, revision " + scanned.revision() + " from " + root);
-        }
-    }
-
-    private void writeStarter(Path file, String html) throws IOException {
-        if (!Files.exists(file)) {
-            Files.writeString(file, html);
-            plugin.getLogger().info("Created a starter page at " + file);
         }
     }
 

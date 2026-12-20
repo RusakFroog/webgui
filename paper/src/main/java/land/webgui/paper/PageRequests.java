@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 
 /**
  * Requests a page makes of the plugin itself, on channels of WebGUI's own such as
- * {@code webgui:economy}: answered here, on the same channel, with the request's {@code id}, the way
+ * {@code webgui:proxy}: answered here, on the same channel, with the request's {@code id}, the way
  * {@code webgui:placeholders} always was. Other plugins never see them as page events.
  *
  * <p>A page sends {@code { id, op, ... }} through {@code webgui.postToGame}; the answer arrives as

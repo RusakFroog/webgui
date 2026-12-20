@@ -1,6 +1,5 @@
 package land.webgui.paper;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,44 +26,9 @@ class IntegrationSettingsTest {
     }
 
     @Test
-    void productsAsWritten() throws Exception {
-        PaperConfig config = load("""
-                {"tokenSecretBase64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-                 "products": {
-                   "vip_kit": {"price": 500, "name": "VIP kit", "permission": " shop.vip ",
-                               "commands": ["kit vip {player_name}", " ", "/say thanks"]},
-                   "free_map": {"price": 0, "commands": ["give {player_name} map"]}
-                 }}
-                """);
-        assertEquals(List.of("vip_kit", "free_map"), List.copyOf(config.products().keySet()));
-        PaperConfig.Product vip = config.products().get("vip_kit");
-        assertEquals(500, vip.price);
-        assertEquals("shop.vip", vip.permission);
-        assertEquals(List.of("kit vip {player_name}", "/say thanks"), vip.commands);
-        assertEquals("", config.products().get("free_map").name);
-    }
-
-    @Test
-    void aNegativePriceKeepsThePreviousSettings() throws Exception {
-        PaperConfig config = load("""
-                {"tokenSecretBase64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-                 "products": {"ok": {"price": 1}}}
-                """);
-        Files.writeString(dir.resolve("server.json"), """
-                {"tokenSecretBase64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-                 "products": {"bad": {"price": -5}}}
-                """, StandardCharsets.UTF_8);
-        config.load();
-        assertEquals(List.of("ok"), List.copyOf(config.products().keySet()));
-    }
-
-    @Test
     void integrationDefaults() throws Exception {
         PaperConfig config = load("{\"tokenSecretBase64\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}");
-        assertEquals("webgui://login.html", config.loginPageUrl());
         assertTrue(config.proxyServers().isEmpty());
-        assertTrue(config.products().isEmpty());
-        assertTrue(config.pageMetaKeys().isEmpty());
     }
 
     @Test

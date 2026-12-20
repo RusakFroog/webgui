@@ -351,13 +351,8 @@ public final class WebGUIAssetServer {
         for (String segment : path.split("/")) {
             dotSegment |= segment.equals(".") || segment.equals("..") || segment.isEmpty();
         }
-        //? if >=1.21.5 {
         net.minecraft.resources.Identifier id = namespace.isEmpty() || dotSegment ? null
                 : net.minecraft.resources.Identifier.tryBuild(namespace, path);
-        //? } else {
-        /*net.minecraft.resources.ResourceLocation id = namespace.isEmpty() || dotSegment ? null
-                : net.minecraft.resources.ResourceLocation.tryBuild(namespace, path);
-        *///? }
         var resource = id == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty()
                 : net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id);
         if (resource.isEmpty()) {
@@ -409,7 +404,7 @@ public final class WebGUIAssetServer {
      * precede anything in the body.
      */
     private static byte[] withBridge(byte[] html) {
-        String script = "<script>" + WebviewScriptInject.bridgeSetup(base(), WebSession.mode() == WebSession.Mode.HUD_OVERLAY) + "</script>";
+        String script = "<script>" + WebviewScriptInject.bridgeSetup(base()) + "</script>";
         String document = new String(html, StandardCharsets.UTF_8);
 
         int head = indexOfIgnoreCase(document, "</head>");

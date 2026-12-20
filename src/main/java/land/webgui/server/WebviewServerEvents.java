@@ -1,23 +1,17 @@
 package land.webgui.server;
 
 import net.minecraft.server.level.ServerPlayer;
-//? if fabric {
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-//? } else {
-/*import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;*/
-//? }
 
 public final class WebviewServerEvents {
     private WebviewServerEvents() {}
 
-    //? if fabric {
     /**
      * Fired on the server thread when a page sends a message via
      * {@code window.webgui.postToGame({ channel: "myEvent", ... })}.
      *
-     * Built-in channels ("log", "close", "toast", "sound", "respawn", "command", "chat") are handled client-side and never reach this event.
+     * Built-in channels ("log", "focus", "unfocus", "toast", "sound", "command", "chat") are handled client-side and never reach this event.
      */
     public static final Event<PageEventHandler> PAGE_EVENT = EventFactory.createArrayBacked(
             PageEventHandler.class,
@@ -25,15 +19,6 @@ public final class WebviewServerEvents {
                 for (PageEventHandler h : handlers) h.onPageEvent(player, channel, payload);
             }
     );
-    //? } else {
-    /*private static final List<PageEventHandler> HANDLERS = new CopyOnWriteArrayList<>();
-
-    public static void registerHandler(PageEventHandler h) { HANDLERS.add(h); }
-
-    public static void firePageEvent(ServerPlayer player, String channel, String payload) {
-        for (PageEventHandler h : HANDLERS) h.onPageEvent(player, channel, payload);
-    }*/
-    //? }
 
     @FunctionalInterface
     public interface PageEventHandler {

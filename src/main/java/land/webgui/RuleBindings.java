@@ -31,11 +31,7 @@ public final class RuleBindings {
     /** The type binding for a block, or null. */
     static BlockTypeRules.Rule blockType(BlockState state, String blockId, String dimension) {
         if (BLOCK_TYPES.isEmpty()) return null;
-        //? if >=26.1 {
-        /*return BLOCK_TYPES.match(blockId, tag -> state.tags().anyMatch(t -> t.location().toString().equals(tag)), dimension);
-        *///? } else {
         return BLOCK_TYPES.match(blockId, tag -> state.getTags().anyMatch(t -> t.location().toString().equals(tag)), dimension);
-        //? }
     }
 
     /** The item rule an item matches, or null. */

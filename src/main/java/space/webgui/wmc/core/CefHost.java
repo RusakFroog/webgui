@@ -27,6 +27,8 @@ import org.cef.handler.CefDownloadHandlerAdapter;
 import org.cef.handler.CefLifeSpanHandlerAdapter;
 import org.cef.handler.CefLoadHandler;
 import org.cef.handler.CefLoadHandlerAdapter;
+import org.cef.handler.CefRequestHandler;
+import org.cef.handler.CefRequestHandlerAdapter;
 import org.cef.network.CefRequest;
 
 /**
@@ -303,6 +305,15 @@ public final class CefHost implements AutoCloseable {
                     page.markFirstLoadDone();
                     page.events().onLoadFailed(failedUrl, errorCode == null ? 0 : errorCode.getCode(),
                             errorText);
+                }
+            }
+        });
+        client.addRequestHandler(new CefRequestHandlerAdapter() {
+            @Override
+            public void onRenderProcessTerminated(CefBrowser browser,
+                    CefRequestHandler.TerminationStatus status, int errorCode, String errorString) {
+                if (browser instanceof OffscreenBrowser page) {
+                    page.events().onRendererGone(status + " " + errorCode + " " + errorString);
                 }
             }
         });

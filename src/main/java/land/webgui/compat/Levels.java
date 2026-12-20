@@ -11,16 +11,8 @@ public final class Levels {
     private Levels() {
     }
 
-    /**
-     * The dimension a level is, as {@code minecraft:overworld}.
-     *
-     * <p>The key's {@code location} became {@code identifier} in 1.21.11.
-     */
+    /** The dimension a level is, as {@code minecraft:overworld}. */
     public static String dimension(Level level) {
-        //? if >1.21.10 {
         return level.dimension().identifier().toString();
-        //? } else {
-        /*return level.dimension().location().toString();
-        *///? }
     }
 }

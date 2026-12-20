@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Keys the HUD page registers for itself: {@code webgui.registerHotkey({ id, key })}, and the
+ * Keys the page registers for itself: {@code webgui.registerHotkey({ id, key })}, and the
  * page hears {@code webgui:hotkey} when the key goes down and {@code webgui:hotkeyup} when it
  * comes back up, though it does not have the keyboard.
  *
@@ -23,13 +23,13 @@ import java.util.Set;
  * In exchange they are kept out of the way of the game's: a key any key mapping is bound to
  * is refused, and the player can switch page hotkeys off altogether in the mod's settings.
  *
- * <p>Only the HUD page can register, because only it is on screen while the player plays:
- * a full-screen page has the keyboard to itself anyway. What it registered is forgotten when
- * it closes or goes to another address, and when the player leaves the server.
+ * <p>Only the player's own page can register, not one on a screen in the world. What it
+ * registered is forgotten when it goes to another address or reloads, and when the player
+ * leaves the server.
  */
 public final class PageHotkeys {
     private static final Gson GSON = new Gson();
-    /** More than any HUD has a use for, few enough that a page cannot make polling costly. */
+    /** More than any page has a use for, few enough that a page cannot make polling costly. */
     private static final int MAX = 32;
     private static final int MAX_ID_LENGTH = 64;
 
@@ -38,22 +38,20 @@ public final class PageHotkeys {
     // Registered from the browser's thread, polled on the game's: every access holds the lock.
     private static final Map<String, Hotkey> hotkeys = new LinkedHashMap<>();
     private static final Set<String> held = new HashSet<>();
-    /** The HUD browser the keys belong to; another one in its place has registered nothing. */
+    /** The browser the keys belong to; another one in its place has registered nothing. */
     private static int owner = -1;
 
     private PageHotkeys() {}
 
     /**
-     * Registers a key for the HUD page; null when it was registered, otherwise why not.
+     * Registers a key for the page; null when it was registered, otherwise why not.
      *
      * @param browserId the native id of the browser asking
      */
     static String register(int browserId, String id, String keySpec) {
-        // The HUD parked behind a full-screen page counts: it reloads there too, and keys
-        // refused then would stay refused once the player is back in the game.
-        WebBrowser hud = WebSession.hudBrowser();
-        if (hud == null || hud.nativeId() != browserId) {
-            return "only the HUD page can register hotkeys";
+        WebBrowser page = WebSession.browser();
+        if (page == null || page.nativeId() != browserId) {
+            return "only the player's own page can register hotkeys";
         }
         if (!WebGUIClientConfig.pageHotkeys()) return "the player has switched page hotkeys off";
         if (id == null || id.isBlank() || id.length() > MAX_ID_LENGTH) return "bad id";
@@ -85,7 +83,7 @@ public final class PageHotkeys {
         }
     }
 
-    /** Forgets every key: the HUD closed or left its page, or the player left the server. */
+    /** Forgets every key: the page closed or was left, or the player left the server. */
     public static void clear() {
         synchronized (hotkeys) {
             hotkeys.clear();
@@ -102,24 +100,23 @@ public final class PageHotkeys {
     }
 
     public static void tick(Minecraft client) {
-        WebBrowser hud = WebSession.hudBrowser();
+        WebBrowser page = WebSession.browser();
         synchronized (hotkeys) {
             if (hotkeys.isEmpty()) return;
-            if (hud == null || hud.nativeId() != owner) {
+            if (page == null || page.nativeId() != owner) {
                 clear();
                 return;
             }
             // Like the game's own keys: nothing while a screen is open, chat and inventory
             // included. A key held when one opens is let go of, so the page is not left
             // thinking it is still down.
-            boolean listening = Mc.screen(client) == null && WebGUIClientConfig.pageHotkeys()
-                    && WebSession.mode() == WebSession.Mode.HUD_OVERLAY;
+            boolean listening = Mc.screen(client) == null && WebGUIClientConfig.pageHotkeys();
             for (Hotkey hotkey : hotkeys.values()) {
                 boolean down = listening && isDown(client, hotkey.key());
                 if (down && held.add(hotkey.id())) {
-                    send(hud, "hotkey", hotkey.id());
+                    send(page, "hotkey", hotkey.id());
                 } else if (!down && held.remove(hotkey.id())) {
-                    send(hud, "hotkeyup", hotkey.id());
+                    send(page, "hotkeyup", hotkey.id());
                 }
             }
         }
@@ -138,13 +135,7 @@ public final class PageHotkeys {
 
     private static boolean isDown(Minecraft client, InputConstants.Key key) {
         if (key.getType() == InputConstants.Type.MOUSE) return false;
-        //? if >26.2 {
-        /*return InputConstants.isKeyDown(key.getValue());
-        *///? } else if >=1.21.9 {
         return InputConstants.isKeyDown(client.getWindow(), key.getValue());
-        //? } else {
-        /*return InputConstants.isKeyDown(client.getWindow().getWindow(), key.getValue());
-        *///? }
     }
 
     /** The name of the key mapping already on this key, or null when it is free. */

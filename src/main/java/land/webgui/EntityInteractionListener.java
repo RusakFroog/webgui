@@ -6,17 +6,11 @@ import land.webgui.server.WebviewPlaceholders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-//? if fabric {
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-//? } else {
-/*import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;*/
-//? }
 
 public final class EntityInteractionListener {
     private EntityInteractionListener() {}
 
-    //? if fabric {
     public static void register() {
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -34,31 +28,4 @@ public final class EntityInteractionListener {
             return b.cancelInteraction() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
     }
-    //? } else {
-    /*public static void register() {
-        NeoForge.EVENT_BUS.addListener(EntityInteractionListener::onEntityInteract);
-    }
-
-    private static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND) return;
-
-        // The event fires on both sides, and on the client the player is a LocalPlayer.
-        // Casting it crashed the game on the first right click of a bound entity. Only the
-        // server can open a gui for a player anyway, which is what the Fabric side does.
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-
-        var opt = EntityBindingStore.get(event.getTarget().getUUID());
-        if (opt.isEmpty()) return;
-
-        EntityBinding b = opt.get();
-        String url = WebviewPlaceholders.resolve(b.urlTemplate(), sp, event.getTarget());
-        String entityJson = WebviewEntityContext.buildJson(event.getTarget());
-        WebviewNetworking.openGuiWithContext(sp, url, entityJson);
-
-        if (b.cancelInteraction()) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
-        }
-    }*/
-    //? }
 }

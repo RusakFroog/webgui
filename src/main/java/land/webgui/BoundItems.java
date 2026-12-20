@@ -2,13 +2,8 @@ package land.webgui;
 
 import land.webgui.server.WebviewServerConfig;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.20.5 {
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
-//? } else {
-/*import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;*/
-//? }
 
 import java.util.Locale;
 import java.util.Map;
@@ -35,24 +30,11 @@ public final class BoundItems {
         if (stack == null || stack.isEmpty()) return null;
         // At the root of the custom data, or under PublicBukkitValues, where a Paper plugin's
         // PersistentDataContainer puts it; such an item keeps it when it comes to a mod server.
-        //? if >=1.21.5 {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) return null;
         var tag = data.copyTag();
         String url = tag.getStringOr(KEY, "");
         if (url.isBlank()) url = tag.getCompoundOrEmpty(PDC).getStringOr(KEY, "");
-        //? } else if >=1.20.5 {
-        /*CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) return null;
-        var tag = data.copyTag();
-        String url = tag.getString(KEY);
-        if (url.isBlank()) url = tag.getCompound(PDC).getString(KEY);
-        *///? } else {
-        /*CompoundTag tag = stack.getTag();
-        if (tag == null) return null;
-        String url = tag.getString(KEY);
-        if (url.isBlank()) url = tag.getCompound(PDC).getString(KEY);
-        *///? }
         url = url.trim();
         return url.isEmpty() ? null : url;
     }

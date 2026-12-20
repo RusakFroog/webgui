@@ -163,6 +163,11 @@ public final class CefRuntime implements WebRuntime {
             }
 
             @Override
+            public void onRendererGone(String reason) {
+                view[0].notifyRendererGone(reason);
+            }
+
+            @Override
             public void onDownload(int id, String url, String name, String path,
                     long received, long total, boolean done, boolean canceled) {
                 view[0].notifyDownload(new Download(id, url == null ? "" : url,

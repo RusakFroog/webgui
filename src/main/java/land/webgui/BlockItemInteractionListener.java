@@ -13,16 +13,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if fabric {
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
-//? if <1.21.2 {
-/*import net.minecraft.world.InteractionResultHolder;
-*///? }
-//? } else {
-/*import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;*/
-//? }
 
 import java.util.Map;
 import java.util.UUID;
@@ -110,7 +102,6 @@ public final class BlockItemInteractionListener {
         return before == null || now - before > REPEAT_NANOS;
     }
 
-    //? if fabric {
     public static void register() {
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (world.isClientSide() || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
@@ -119,40 +110,9 @@ public final class BlockItemInteractionListener {
                 case NONE, OPENED_PASS, BOUND_BLOCK -> InteractionResult.PASS;
             };
         });
-        //? if >=1.21.2 {
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (world.isClientSide() || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
             return onItem(sp, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
-        //? } else {
-        /*UseItemCallback.EVENT.register((player, world, hand) -> {
-            ItemStack stack = player.getItemInHand(hand);
-            if (world.isClientSide() || !(player instanceof ServerPlayer sp)) return InteractionResultHolder.pass(stack);
-            return onItem(sp, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
-        });
-        *///? }
     }
-    //? } else {
-    /*public static void register() {
-        NeoForge.EVENT_BUS.addListener(BlockItemInteractionListener::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(BlockItemInteractionListener::onRightClickItem);
-    }
-
-    // Both events fire on both sides; only the server opens pages, and only for a ServerPlayer.
-    private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        if (onBlock(sp, event.getLevel(), event.getHand(), event.getPos()) == Outcome.OPENED_CANCEL) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
-        }
-    }
-
-    private static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        if (onItem(sp, event.getHand())) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
-        }
-    }*/
-    //? }
 }

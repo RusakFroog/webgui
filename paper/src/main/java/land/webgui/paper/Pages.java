@@ -1,13 +1,10 @@
 package land.webgui.paper;
 
 import java.time.Instant;
-import java.util.UUID;
-import land.webgui.protocol.MainMenuUrls;
 import land.webgui.protocol.Payloads;
 import land.webgui.protocol.Protocol;
 import land.webgui.protocol.SignedToken;
 import land.webgui.protocol.UrlBuilder;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -24,8 +21,6 @@ final class Pages {
     private final Plugin plugin;
     private final PaperConfig config;
     private final Placeholders placeholders;
-    /** The main-menu page each player was given, to renew its token. */
-    private final MainMenuUrls mainMenus = new MainMenuUrls();
 
     Pages(Plugin plugin, PaperConfig config, Placeholders placeholders) {
         this.plugin = plugin;
@@ -34,48 +29,21 @@ final class Pages {
     }
 
     /**
-     * Opens {@code url} for {@code player}.
+     * Opens {@code url}, a route of the app page, for {@code player} and gives it the cursor.
      *
      * @return false when the client cannot receive it: no WebGUI, or one that does not speak it
      * @throws IllegalArgumentException when the URL, with its token, is longer than a client accepts
      */
-    boolean open(Player player, int mode, String url) {
-        if (!loggedIn(player)) {
-            plugin.getLogger().fine("Not opening " + url + " for " + player.getName() + ": not logged in yet");
-            return false;
-        }
-        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
+    boolean open(Player player, String url) {
+        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, Protocol.MODE_GUI, withToken(player, url)).encode();
         // A page opened any other way has no entity behind it; clear what a bound one left.
         send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
         return send(player, Protocol.Channel.OPEN_WEB, open);
     }
 
-    /**
-     * Opens a full-screen page with no token, for a player who may not have one yet: the login
-     * page, shown before AuthMe has logged them in.
-     */
-    boolean openUnsigned(Player player, String url) {
-        return openUnsigned(player, Protocol.MODE_GUI, url);
-    }
-
-    /** The same in either mode: also an empty HUD, {@code about:blank}, which has nothing to sign. */
-    boolean openUnsigned(Player player, int mode, String url) {
-        String u = url == null ? "" : url.trim();
-        send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
-        return send(player, Protocol.Channel.OPEN_WEB, new Payloads.OpenWeb(Protocol.VERSION, mode, u).encode());
-    }
-
-    /** Whether the player may have pages and tokens: always, unless AuthMe has not logged them in. */
-    private boolean loggedIn(Player player) {
-        return !(plugin instanceof WebGUIPaper webgui) || webgui.loggedIn(player);
-    }
-
     /** Opens a page for an entity the player clicked, and tells it which, as {@code webgui.entity}. */
-    boolean open(Player player, int mode, String url, String entityJson) {
-        if (!loggedIn(player)) {
-            return false;
-        }
-        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
+    boolean open(Player player, String url, String entityJson) {
+        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, Protocol.MODE_GUI, withToken(player, url)).encode();
         if (!send(player, Protocol.Channel.OPEN_WEB, open)) {
             return false;
         }
@@ -87,47 +55,10 @@ final class Pages {
         return send(player, Protocol.Channel.EMIT_TO_PAGE, new Payloads.EmitToPage(eventName, json).encode());
     }
 
-    /**
-     * The page the main-menu key opens, with the player's token like any other page. The client
-     * opens it whenever the key is pressed, long after this, so {@link #renewMainMenus()} sends it
-     * again, freshly signed, before the token runs out.
-     */
-    boolean mainMenu(Player player, String url) {
-        if (!loggedIn(player)) {
-            // Until they are in, the key brings the login page back, unsigned.
-            String login = plugin instanceof WebGUIPaper webgui ? webgui.config().loginPageUrl() : "";
-            return send(player, Protocol.Channel.MAIN_MENU, new Payloads.MainMenu(login).encode());
-        }
-        String u = url == null ? "" : url.trim();
-        mainMenus.sent(player.getUniqueId(), u, Instant.now().getEpochSecond());
-        String signed = u.isEmpty() ? "" : withToken(player, u);
-        return send(player, Protocol.Channel.MAIN_MENU, new Payloads.MainMenu(signed).encode());
-    }
-
-    /** Sends each online player whose main-menu token is half spent the same page, signed again. */
-    void renewMainMenus() {
-        if (!config.enableTokens()) {
-            return;
-        }
-        mainMenus.due(Instant.now().getEpochSecond(), config.tokenTtlSeconds()).forEach((id, url) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player == null || !player.isOnline()) {
-                mainMenus.forget(id);
-                return;
-            }
-            try {
-                mainMenu(player, url);
-            } catch (IllegalArgumentException tooLong) {
-                // Said once, not every second: the page is not renewed again until it is set anew.
-                mainMenus.forget(id);
-                plugin.getLogger().warning("Main menu for " + player.getName() + " not renewed: " + tooLong.getMessage());
-            }
-        });
-    }
-
-    /** Forgets the main menu of a player who left. */
-    void forgetMainMenu(UUID player) {
-        mainMenus.forget(player);
+    /** The app page, opened once on the client and kept until the player leaves; empty closes it. */
+    boolean app(Player player, String url) {
+        return send(player, Protocol.Channel.OPEN_WEB,
+                new Payloads.OpenWeb(Protocol.VERSION, Protocol.MODE_APP, withToken(player, url)).encode());
     }
 
     boolean trustedOrigins(Player player, Iterable<String> origins) {
@@ -136,14 +67,11 @@ final class Pages {
     }
 
     /**
-     * The death page, with what killed the player as JSON. Sent on join with empty info as well, so
-     * the client knows before anyone dies whether to hold back the vanilla screen; deciding at
-     * death time would race the vanilla death packet.
+     * Whether the app page stands in for the vanilla death screen. Sent on join, so the client
+     * knows before anyone dies; deciding at death time would race the vanilla death packet.
      */
-    boolean deathScreen(Player player, String url, String infoJson) {
-        String u = url == null || url.isBlank() ? "" : withToken(player, url);
-        return send(player, Protocol.Channel.DEATH_SCREEN,
-                new Payloads.DeathScreen(u, infoJson == null ? "" : infoJson).encode());
+    boolean hideDeathScreen(Player player, boolean hide) {
+        return send(player, Protocol.Channel.HIDE_DEATH_SCREEN, new Payloads.HideDeathScreen(hide).encode());
     }
 
     /**
@@ -168,7 +96,7 @@ final class Pages {
 
     String withToken(Player player, String url) {
         String u = url == null ? "" : placeholders.expandUrl(player, url.trim());
-        if (u.isEmpty() || !config.enableTokens() || !loggedIn(player)) {
+        if (u.isEmpty() || !config.enableTokens()) {
             return u;
         }
         String token = SignedToken.create(config.tokenSecret(), player.getUniqueId(),

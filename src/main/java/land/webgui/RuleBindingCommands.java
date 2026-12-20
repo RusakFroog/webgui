@@ -8,7 +8,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
-import land.webgui.compat.Args;
 import land.webgui.protocol.BlockTypeRules;
 import land.webgui.protocol.ItemRules;
 import net.minecraft.commands.CommandBuildContext;
@@ -32,9 +31,9 @@ final class RuleBindingCommands {
     static LiteralArgumentBuilder<CommandSourceStack> bindBlockType(CommandBuildContext registries) {
         return Commands.literal("blocktype")
                 .then(Commands.argument("block", blockArgument(registries))
-                        .then(Commands.argument("url", Args.string())
+                        .then(Commands.argument("url", StringArgumentType.string())
                                 .executes(ctx -> bindBlockType(ctx, false))
-                                .then(Commands.argument("cancel_interaction", Args.bool())
+                                .then(Commands.argument("cancel_interaction", BoolArgumentType.bool())
                                         .executes(ctx -> bindBlockType(ctx, BoolArgumentType.getBool(ctx, "cancel_interaction"))))));
     }
 
@@ -59,11 +58,7 @@ final class RuleBindingCommands {
     }
 
     private static com.mojang.brigadier.arguments.ArgumentType<?> blockArgument(CommandBuildContext registries) {
-        //? if >26.3 {
-        /*return BlockPredicateArgument.blockPredicate();
-        *///? } else {
         return BlockPredicateArgument.blockPredicate(registries);
-        //? }
     }
 
     private static int bindBlockType(CommandContext<CommandSourceStack> ctx, boolean cancel) {
@@ -98,9 +93,9 @@ final class RuleBindingCommands {
     static LiteralArgumentBuilder<CommandSourceStack> bindItem() {
         return Commands.literal("item")
                 .then(Commands.literal("hand")
-                        .then(Commands.argument("url", Args.string())
+                        .then(Commands.argument("url", StringArgumentType.string())
                                 .executes(ctx -> bindItem(ctx, true))
-                                .then(Commands.argument("cancel_interaction", Args.bool())
+                                .then(Commands.argument("cancel_interaction", BoolArgumentType.bool())
                                         .executes(ctx -> bindItem(ctx, BoolArgumentType.getBool(ctx, "cancel_interaction"))))))
                 .then(Commands.literal("list")
                         .executes(ctx -> {
@@ -128,7 +123,7 @@ final class RuleBindingCommands {
                             ItemRules.Rule removed = RuleBindings.items().removeMatching(new ModItemView(held(ctx)));
                             return unbound(ctx, removed);
                         }))
-                .then(Commands.argument("number", Args.integer(1, Integer.MAX_VALUE))
+                .then(Commands.argument("number", IntegerArgumentType.integer(1, Integer.MAX_VALUE))
                         .executes(ctx -> unbound(ctx, RuleBindings.items().remove(IntegerArgumentType.getInteger(ctx, "number")))));
     }
 

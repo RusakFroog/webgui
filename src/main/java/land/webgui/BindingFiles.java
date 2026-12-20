@@ -3,11 +3,7 @@ package land.webgui;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
-//? if fabric {
 import net.fabricmc.loader.api.FabricLoader;
-//? } else {
-/*import net.neoforged.fml.loading.FMLPaths;*/
-//? }
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,11 +22,7 @@ final class BindingFiles {
     private BindingFiles() {}
 
     static Path path(String fileName) {
-        //? if fabric {
         return FabricLoader.getInstance().getConfigDir().resolve("webgui").resolve(fileName);
-        //? } else {
-        /*return FMLPaths.CONFIGDIR.get().resolve("webgui").resolve(fileName);*/
-        //? }
     }
 
     /** The file's contents, or null when there is no file or it cannot be read. */

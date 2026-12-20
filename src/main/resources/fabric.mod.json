@@ -36,7 +36,6 @@
     ]
   },
   "mixins": [
-    "webgui.mixins.json",
-    "webgui.fabric.mixins.json"
+    "webgui.mixins.json"
   ]
 }

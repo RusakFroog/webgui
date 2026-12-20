@@ -7,49 +7,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import space.webgui.wmc.api.Damage;
 import space.webgui.wmc.api.Frame;
 import net.minecraft.client.Minecraft;
-//? if <=26.3 {
 import net.minecraft.client.renderer.texture.AbstractTexture;
-//? }
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.resources.ResourceLocation;
-*///? }
-//? if >=1.21.5 {
 import com.mojang.blaze3d.systems.RenderSystem;
-//? } else {
-/*import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.TextureUtil;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-*/
-//? }
 
 /**
  * A browser frame as something Minecraft can draw.
  *
- * <p>This is the one part of Rinku that could not simply be moved across, and the reason is
- * worth stating plainly: <strong>how a picture reaches the GPU is different on almost every
- * Minecraft version.</strong> Rinku was absorbing that difference on this mod's behalf, for
- * every build target. Owning the browser means owning this file, so here it is, in one class
- * with the version branches kept around the two methods that actually touch the card.
- *
- * <p>Three shapes, across seven targets:
- *
- * <ul>
- * <li><strong>Up to 1.21.4</strong> a texture is OpenGL's, allocated with
- *     {@code TextureUtil.prepareImage} and written with {@code glTexSubImage2D}. Chromium's
- *     BGRA goes straight in, because {@code GL_BGRA} is a format OpenGL accepts and exchanges
- *     for free.</li>
- * <li><strong>From 1.21.5</strong> it is a {@code GpuTexture} written through a command
- *     encoder, which takes RGBA — so the exchange is ours to do.</li>
- * <li><strong>From 26.2</strong> the same, except the pixel format moved out of the call and
- *     {@code TextureFormat} became {@code GpuFormat}.</li>
- * <li><strong>From 26.4</strong> there is no texture class to extend: the game's textures
- *     are handles that a provider hands out, and one the game did not load itself is given to
- *     it through an {@code ExternalTextureProvider}. This is that handle; the GPU texture it
- *     holds is still made and written the same way.</li>
- * </ul>
+ * <p>The texture is a {@code GpuTexture} written through a command encoder, which takes RGBA
+ * while Chromium paints BGRA, so the exchange is ours to do.
  *
  * <p>Three things in it earn their keep, and all three are about not paying for pixels twice.
  *
@@ -68,24 +34,14 @@ import org.lwjgl.opengl.GL12;
  * keeps the whole image in memory beside the one on the GPU, which for a browser means
  * several megabytes holding pixels that are already on the card.
  */
-//? if >26.3 {
-/*public final class BrowserTexture implements net.minecraft.client.renderer.texture.TextureHandle {
-*///? } else {
 public final class BrowserTexture extends AbstractTexture {
-//? }
 
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
-    //? if >=1.21.5 {
     /** What a dynamic texture asks for: one that can be drawn and written into. */
     private static final int USAGE = 5;
-    //? }
 
-    //? if >=1.21.5 {
     private final Identifier id;
-    //? } else {
-    /*private final ResourceLocation id;
-    *///? }
 
     private final String label;
 
@@ -96,46 +52,10 @@ public final class BrowserTexture extends AbstractTexture {
     /** Pixels sent to the GPU so far, all told: what this texture has cost, for a budget. */
     private long uploadedPixels;
 
-    //? if >26.3 {
-    /*// What the texture this used to extend kept, before 26.4 took it away.
-    private com.mojang.renderpearl.api.textures.GpuTexture texture;
-    private com.mojang.renderpearl.api.textures.GpuTextureView textureView;
-    private com.mojang.renderpearl.api.textures.GpuSampler sampler;
-    // Whether the game has been given this handle under the id; once is enough.
-    private boolean registered;
-
-    @Override
-    public com.mojang.renderpearl.api.textures.GpuTextureView textureView() {
-        return textureView;
-    }
-
-    // The sampler that texture made for itself, asked for when first drawn: by then the
-    // game's sampler cache certainly exists.
-    @Override
-    public com.mojang.renderpearl.api.textures.GpuSampler sampler() {
-        if (sampler == null) {
-            sampler = RenderSystem.getSamplerCache().getSampler(
-                    com.mojang.renderpearl.api.textures.AddressMode.REPEAT,
-                    com.mojang.renderpearl.api.textures.AddressMode.REPEAT,
-                    com.mojang.renderpearl.api.textures.FilterMode.NEAREST,
-                    com.mojang.renderpearl.api.textures.FilterMode.LINEAR, false);
-        }
-        return sampler;
-    }
-    *///? }
-
     public BrowserTexture() {
         int serial = COUNTER.incrementAndGet();
         this.label = "webgui/browser/" + serial;
-        //? if >=1.21.5 {
         this.id = Identifier.fromNamespaceAndPath("webgui", "browser/" + serial);
-        //? } else {
-        /*//? if >=1.21 {
-        this.id = ResourceLocation.fromNamespaceAndPath("webgui", "browser/" + serial);
-        //? } else {
-        this.id = new ResourceLocation("webgui", "browser/" + serial);
-        //? }
-        *///? }
     }
 
     /**
@@ -145,11 +65,7 @@ public final class BrowserTexture extends AbstractTexture {
      *
      * @return the texture, or {@code null} if the page has painted nothing yet
      */
-    //? if >=1.21.5 {
     public Identifier upload(Frame frame) {
-    //? } else {
-    /*public ResourceLocation upload(Frame frame) {
-    *///? }
         if (frame == null || frame.isEmpty()) {
             return null;
         }
@@ -176,30 +92,11 @@ public final class BrowserTexture extends AbstractTexture {
         frame.copyTo(scratch, damage);
         scratch.flip();
 
-        //? if >=1.21.5 {
         // The command encoder takes RGBA and Chromium paints BGRA, so the exchange is ours.
         swapChannels(scratch, damage.width() * damage.height());
-        //? if >26.1.2 {
-        /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(
-                this.texture, scratch, 0, 0,
-                damage.x(), damage.y(), damage.width(), damage.height());
-        *///? } else {
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(
                 this.texture, scratch, com.mojang.blaze3d.platform.NativeImage.Format.RGBA, 0, 0,
                 damage.x(), damage.y(), damage.width(), damage.height());
-        //? }
-        //? } else {
-        /*// No exchange here: GL_BGRA is a format OpenGL accepts, and it does it itself.
-        GlStateManager._bindTexture(getId());
-        GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        GL12.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0,
-                damage.x(), damage.y(), damage.width(), damage.height(),
-                GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, scratch);
-        */
-        //? }
 
         uploaded = revision;
         uploadedPixels += (long) damage.width() * damage.height();
@@ -217,11 +114,7 @@ public final class BrowserTexture extends AbstractTexture {
     }
 
     /** The texture identifier, valid only after a successful {@link #upload}. */
-    //? if >=1.21.5 {
     public Identifier id() {
-    //? } else {
-    /*public ResourceLocation id() {
-    *///? }
         return id;
     }
 
@@ -232,42 +125,13 @@ public final class BrowserTexture extends AbstractTexture {
         scratch = null;
         uploaded = -1;
 
-        //? if >=1.21.5 {
         var device = RenderSystem.getDevice();
-        //? if >26.2 {
-        /*// 26.3 moved the whole GPU API out of blaze3d into renderpearl. Same calls, new home.
-        this.texture = device.createTexture(label, USAGE,
-                com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, width, height, 1, 1);
-        *///? } else if >26.1.2 {
-        /*this.texture = device.createTexture(label, USAGE,
-                com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, width, height, 1, 1);
-        *///? } else {
         this.texture = device.createTexture(label, USAGE,
                 com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, 1);
-        //? }
         this.textureView = device.createTextureView(this.texture);
-        //? if >26.3 {
-        /*// The provider hands out this very object, so a resize needs no new registration:
-        // what is drawn is read from the fields above each time.
-        if (!registered) {
-            Minecraft.getInstance().getTextureManager().registerProvider(id,
-                    new net.minecraft.client.renderer.texture.ExternalTextureProvider(this, (name, path) -> { }));
-            registered = true;
-        }
-        *///? } else {
         Minecraft.getInstance().getTextureManager().register(id, this);
-        //? }
-        //? } else {
-        /*// Nearest, not linear: a page is text and sharp edges, and a browser that is
-        // slightly out of focus is the first thing anybody notices.
-        TextureUtil.prepareImage(getId(), width, height);
-        setFilter(false, false);
-        Minecraft.getInstance().getTextureManager().register(id, this);
-        */
-        //? }
     }
 
-    //? if >=1.21.5 {
     /**
      * BGRA to RGBA in place, one pixel per iteration.
      *
@@ -283,17 +147,6 @@ public final class BrowserTexture extends AbstractTexture {
             view.put(i, (bgra & 0xFF00FF00) | ((bgra >>> 16) & 0x000000FF) | ((bgra & 0x000000FF) << 16));
         }
     }
-    //? }
-
-    //? if <1.21.5 {
-    /*// Nothing to load: the pixels come from a browser, not from a resource pack. Declared
-    // abstract by the texture this extends, which until 1.21.5 assumed every texture was a
-    // file somebody shipped.
-    @Override
-    public void load(net.minecraft.server.packs.resources.ResourceManager manager) {
-    }
-    */
-    //? }
 
     /**
      * Takes the texture out of the game's register, which also closes it.
@@ -304,26 +157,13 @@ public final class BrowserTexture extends AbstractTexture {
      * {@code ConcurrentModificationException} every time it was shut down with a page open.
      */
     void unregister() {
-        //? if >=1.21.5 {
         if (this.texture == null && width == 0) {
             return;
         }
-        //? } else {
-        /*if (width == 0) {
-            return;
-        }
-        *///? }
         Minecraft.getInstance().getTextureManager().release(id);
-        //? if >26.3 {
-        /*// The game lets go of a handle it did not make without closing it: that is ours.
-        registered = false;
-        close();
-        *///? }
     }
 
-    //? if <=26.3 {
     @Override
-    //? }
     public void close() {
         releaseGpu();
         scratch = null;
@@ -334,19 +174,6 @@ public final class BrowserTexture extends AbstractTexture {
 
     /** Frees what is on the card, and touches nothing the game is iterating. */
     private void releaseGpu() {
-        //? if >26.3 {
-        /*if (textureView != null) {
-            textureView.close();
-            textureView = null;
-        }
-        if (texture != null) {
-            texture.close();
-            texture = null;
-        }
-        *///? } else if >=1.21.5 {
         super.close();
-        //? } else {
-        /*releaseId();
-        *///? }
     }
 }

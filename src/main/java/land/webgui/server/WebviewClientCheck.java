@@ -10,11 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Tells a joining player, in plain words, whether their client can see this server's pages.
  *
- * Without this the two loaders fail in two unhelpful ways: NeoForge rejects the connection
- * with "Incompatible client! Please use NeoForge &lt;x&gt;" — naming a mod that is not the
- * problem — while Fabric admits the player and then silently drops every WebGUI packet, so
- * nothing ever opens and nothing says why. Both now end with a message naming this mod and
- * the version the server runs.
+ * Without this Fabric admits the player and then silently drops every WebGUI packet, so
+ * nothing ever opens and nothing says why.
  */
 public final class WebviewClientCheck {
 
@@ -22,9 +19,7 @@ public final class WebviewClientCheck {
 
     /** Whether the server has anything configured that a player without the mod would miss. */
     private static boolean serverUsesPages() {
-        return !WebviewServerConfig.mainMenuUrl().isEmpty()
-                || !WebviewServerConfig.deathScreenUrl().isEmpty()
-                || WebviewServerConfig.autoHudOnJoin();
+        return !WebviewServerConfig.appUrl().isEmpty();
     }
 
     private static String outdatedText() {

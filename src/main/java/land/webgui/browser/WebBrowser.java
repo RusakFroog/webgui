@@ -14,11 +14,7 @@ import space.webgui.wmc.api.WebView;
 import space.webgui.wmc.api.WebViewSpec;
 import space.webgui.wmc.api.RuntimeState;
 import space.webgui.wmc.core.CefRuntime;
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.resources.ResourceLocation;*/
-//? }
 
 /**
  * One browser, as the rest of this mod expects to find one.
@@ -102,7 +98,7 @@ public final class WebBrowser {
      * Ends Chromium so the process can exit.
      *
      * <p>java-cef pulls in AWT, whose event thread is not a daemon and outlives Minecraft's
-     * main while Chromium is up. Called from the client-stopping hook of either loader.
+     * main while Chromium is up. Called from the client-stopping hook.
      */
     public static void shutdown() {
         WebRuntime runtime = WebRuntime.get();
@@ -131,6 +127,10 @@ public final class WebBrowser {
         }
 
         default void onLoadFailed(WebBrowser browser, String url, int errorCode, String description) {
+        }
+
+        /** The page's process died: nothing is painted any more. */
+        default void onRendererGone(WebBrowser browser, String reason) {
         }
 
         default void onConsole(WebBrowser browser, ConsoleLevel level, String message,
@@ -265,6 +265,11 @@ public final class WebBrowser {
             }
 
             @Override
+            public void onRendererGone(String reason) {
+                LISTENERS.forEach(listener -> listener.onRendererGone(WebBrowser.this, reason));
+            }
+
+            @Override
             public void onConsole(ConsoleLevel level, String message, String source, int line) {
                 LISTENERS.forEach(listener ->
                         listener.onConsole(WebBrowser.this, level, message, source, line));
@@ -287,7 +292,7 @@ public final class WebBrowser {
                 net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                 if (client != null) {
                     client.execute(() -> {
-                        if (!closed && WebSession.browser() == WebBrowser.this) {
+                        if (!closed && WebSession.browser() == WebBrowser.this && WebSession.hasCursor()) {
                             cursor.set(cssCursor);
                         }
                     });
@@ -331,11 +336,7 @@ public final class WebBrowser {
      *
      * <p>Called from the render thread, by whoever is about to draw the page.
      */
-    //? if >=1.21.5 {
     public Identifier getTextureIdentifier() {
-    //? } else {
-    /*public ResourceLocation getTextureIdentifier() {*/
-    //? }
         WebView current = view;
         if (current == null || closed || current.isClosed()) {
             return null;
@@ -465,6 +466,17 @@ public final class WebBrowser {
         }
     }
 
+    /**
+     * The input went back to the game: no button is held, nothing is hovered, and the window
+     * gets its own cursor back.
+     */
+    public void releaseInput() {
+        leftDown = false;
+        sendMouseMove(-1, -1);
+        setFocus(false);
+        cursor.reset();
+    }
+
     public void sendMouseMove(int x, int y) {
         WebView current = view;
         if (current != null) {
@@ -509,60 +521,31 @@ public final class WebBrowser {
         if (current == null) {
             return;
         }
-        //? if >26.2 {
-        /*// The window is SDL's from 26.3, so what arrives is a USB scan code and SDL's
-        // modifier bits. The engine speaks GLFW; translating here keeps it that way.
-        int key = SdlKeys.toGlfwKey(keyCode);
-        int scan = SdlKeys.toWindowsScanCode(keyCode);
-        int mods = SdlKeys.toGlfwModifiers(modifiers);
-        *///? } else {
-        int key = keyCode;
-        int scan = scanCode;
-        int mods = modifiers;
-        //? }
-        current.input().keyDown(key, scan, mods);
-        // Enter produces no character event in GLFW or SDL, so charTyped is never called for
+        current.input().keyDown(keyCode, scanCode, modifiers);
+        // Enter produces no character event in GLFW, so charTyped is never called for
         // it, and Chromium inserts a newline on the character rather than the key.
-        if (key == KEY_ENTER || key == KEY_KEYPAD_ENTER) {
-            current.input().type('\r', mods);
+        if (keyCode == KEY_ENTER || keyCode == KEY_KEYPAD_ENTER) {
+            current.input().type('\r', modifiers);
         }
     }
 
-    // GLFW key codes, spelled out because GLFW is off the classpath from 26.3.
+    // GLFW key codes.
     private static final int KEY_ENTER = 257;
     private static final int KEY_KEYPAD_ENTER = 335;
 
     public void sendKeyRelease(int keyCode, int scanCode, int modifiers) {
         WebView current = view;
         if (current != null) {
-            //? if >26.2 {
-            /*// The window is SDL's from 26.3, so what arrives is a USB scan code and SDL's
-            // modifier bits. The engine speaks GLFW; translating here keeps it that way.
-            current.input().keyUp(SdlKeys.toGlfwKey(keyCode), SdlKeys.toWindowsScanCode(keyCode),
-                    SdlKeys.toGlfwModifiers(modifiers));
-            *///? } else {
             current.input().keyUp(keyCode, scanCode, modifiers);
-            //? }
         }
     }
 
     public void sendKeyTyped(char character, int modifiers) {
         WebView current = view;
         if (current != null) {
-            //? if >26.2 {
-            /*current.input().type(character, SdlKeys.toGlfwModifiers(modifiers));
-            *///? } else {
             current.input().type(character, modifiers);
-            //? }
         }
     }
-
-    // Asks for the page's cursor on this frame; see BrowserCursor for why it is per frame.
-    //? if >26.2 {
-    /*public void requestCursor(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
-        cursor.request(graphics);
-    }
-    *///? }
 
     /**
      * How many clicks in a row this is.
@@ -584,21 +567,11 @@ public final class WebBrowser {
     }
 
     private static MouseButton button(int button) {
-        //? if >26.2 {
-        /*// SDL numbers them from one, and puts the middle button where GLFW put the right.
-        // Silent if got wrong: a left click would simply open a context menu instead.
-        return switch (button) {
-            case 2 -> MouseButton.MIDDLE;
-            case 3 -> MouseButton.RIGHT;
-            default -> MouseButton.LEFT;
-        };
-        *///? } else {
         return switch (button) {
             case 1 -> MouseButton.RIGHT;
             case 2 -> MouseButton.MIDDLE;
             default -> MouseButton.LEFT;
         };
-        //? }
     }
 
     // --- developer tools -----------------------------------------------------------------

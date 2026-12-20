@@ -4,11 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import land.webgui.WebGUIMod;
-//? if fabric {
 import net.fabricmc.loader.api.FabricLoader;
-//? } else {
-/*import net.neoforged.fml.loading.FMLPaths;*/
-//? }
 
 import com.google.gson.JsonArray;
 
@@ -27,11 +23,7 @@ public final class WebviewServerConfig {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private static Path configPath() {
-        //? if fabric {
         return FabricLoader.getInstance().getConfigDir().resolve("webgui").resolve("server.json");
-        //? } else {
-        /*return FMLPaths.CONFIGDIR.get().resolve("webgui").resolve("server.json");*/
-        //? }
     }
 
     private Boolean enableTokens;
@@ -39,15 +31,13 @@ public final class WebviewServerConfig {
     private String queryParamName = "webgui_token";
     private String tokenSecretBase64 = "";
 
-    // On unless the file says otherwise, and autoHudUrl points at the page the server
-    // creates for itself, so a fresh server shows something rather than nothing.
-    private Boolean autoHudOnJoin;
-    private String autoHudUrl = "webgui://hud.html";
+    // The page the server runs its interface on: opened on join and kept until the player
+    // leaves. Everything else opens as a route of it, webgui://index.html#/shop.
+    // Empty = no page.
+    private String appUrl = "";
 
-    private String mainMenuUrl = "webgui://index.html";
-
-    // Page shown instead of the vanilla death screen. Empty = keep the vanilla screen.
-    private String deathScreenUrl = "";
+    // Whether that page stands in for the vanilla death screen.
+    private Boolean hideDeathScreen;
 
     // Serve pages from config/webgui/web/ over the players' own connection, so a server
     // needs no web host to use any of this. Directory relative to config/webgui.
@@ -64,10 +54,6 @@ public final class WebviewServerConfig {
     // Bundled page bytes one player may pull per second. 0 = no limit.
     private int assetBytesPerSecond = 4 * 1024 * 1024;
 
-    // Tell operators in chat, on join, when a newer version exists. The notice the server
-    // writes to its console at start is not optional.
-    private Boolean updateNotifyInChat;
-
     // Origins (scheme://host[:port]) whose pages may run commands as the player. Sent to the client
     // on join; the client rejects command requests from any other origin. Empty = no page may run commands.
     private List<String> trustedCommandOrigins = new ArrayList<>();
@@ -81,30 +67,12 @@ public final class WebviewServerConfig {
     // and every page gets that player's signed token: an item may not send it just anywhere.
     private List<String> itemUrlOrigins = new ArrayList<>();
 
-    // LuckPerms meta keys a page may read with webgui:permissions, besides the prefix, suffix
-    // and groups. Empty = none.
-    private List<String> pageMetaKeys = new ArrayList<>();
-
-    // A full-screen page opened once a player has joined (rules, news, a welcome). Off while
-    // its url is empty.
-    private JoinPage joinPage = new JoinPage();
-
-    static final class JoinPage {
-        String url = "";
-        Boolean firstJoinOnly;
-        int delayTicks = 40;
-    }
-
     private static WebviewServerConfig instance = new WebviewServerConfig();
 
     private WebviewServerConfig() {}
 
     private static Path examplePath() {
-        //? if fabric {
         return FabricLoader.getInstance().getConfigDir().resolve("webgui").resolve("server.example.json");
-        //? } else {
-        /*return FMLPaths.CONFIGDIR.get().resolve("webgui").resolve("server.example.json");*/
-        //? }
     }
 
     private static void writeExample() {
@@ -115,20 +83,14 @@ public final class WebviewServerConfig {
             o.addProperty("queryParamName", "webgui_token");
             o.addProperty("tokenSecretBase64", "<base64-encoded 32-byte secret — auto-generated in server.json>");
 
-            o.addProperty("autoHudOnJoin", true);
-            o.addProperty("autoHudUrl", "webgui://hud.html");
-
-            o.addProperty("mainMenuUrl", "webgui://index.html");
-
-            o.addProperty("deathScreenUrl", "");
+            o.addProperty("appUrl", "webgui://index.html");
+            o.addProperty("hideDeathScreen", false);
 
             o.addProperty("serveBundledPages", true);
             o.addProperty("bundledPagesDir", "web");
 
             o.addProperty("requireClientMod", false);
             o.addProperty("pageEventsPerSecond", 20);
-
-            o.addProperty("updateNotifyInChat", true);
 
             JsonArray origins = new JsonArray();
             origins.add("https://your-site.example");
@@ -141,16 +103,6 @@ public final class WebviewServerConfig {
             JsonArray itemOrigins = new JsonArray();
             itemOrigins.add("https://your-site.example");
             o.add("itemUrlOrigins", itemOrigins);
-
-            JsonArray metaKeys = new JsonArray();
-            metaKeys.add("rank_color");
-            o.add("pageMetaKeys", metaKeys);
-
-            JsonObject join = new JsonObject();
-            join.addProperty("url", "");
-            join.addProperty("firstJoinOnly", false);
-            join.addProperty("delayTicks", 40);
-            o.add("joinPage", join);
 
             String json = GSON.toJson(o);
             Files.writeString(examplePath(), json, StandardCharsets.UTF_8);
@@ -193,16 +145,7 @@ public final class WebviewServerConfig {
         if (queryParamName == null || queryParamName.isBlank()) {
             queryParamName = "webgui_token";
         }
-        if (autoHudUrl == null) {
-            autoHudUrl = "";
-        } else {
-            autoHudUrl = autoHudUrl.trim();
-        }
-        if (mainMenuUrl == null) {
-            mainMenuUrl = "";
-        } else {
-            mainMenuUrl = mainMenuUrl.trim();
-        }
+        appUrl = appUrl == null ? "" : appUrl.trim();
         List<String> cleaned = new ArrayList<>();
         if (trustedCommandOrigins != null) {
             for (String o : trustedCommandOrigins) {
@@ -219,16 +162,6 @@ public final class WebviewServerConfig {
             }
         }
         itemUrlOrigins = itemOrigins;
-        List<String> metaKeys = new ArrayList<>();
-        if (pageMetaKeys != null) {
-            for (String k : pageMetaKeys) {
-                if (k != null && !k.isBlank()) metaKeys.add(k.trim());
-            }
-        }
-        pageMetaKeys = metaKeys;
-        if (joinPage == null) joinPage = new JoinPage();
-        joinPage.url = joinPage.url == null ? "" : joinPage.url.trim();
-        joinPage.delayTicks = Math.max(0, Math.min(20 * 60, joinPage.delayTicks));
         List<String> ids = new ArrayList<>();
         if (pagePlaceholders != null) {
             for (String p : pagePlaceholders) {
@@ -271,30 +204,21 @@ public final class WebviewServerConfig {
         }
     }
 
-    public static boolean autoHudOnJoin() {
-        Boolean v = instance.autoHudOnJoin;
-        return v == null || v;
-    }
-
-    public static String autoHudUrl() {
-        String u = instance.autoHudUrl;
-        return u == null ? "" : u.trim();
-    }
-
-    public static String mainMenuUrl() {
-        String u = instance.mainMenuUrl;
+    /** The page opened on join and kept until the player leaves; empty for none. */
+    public static String appUrl() {
+        String u = instance.appUrl;
         return u == null ? "" : u.trim();
     }
 
     /**
-     * Page to show instead of the vanilla death screen; empty keeps the vanilla one.
+     * Whether the app page stands in for the vanilla death screen.
      *
      * Opt-in on purpose: replacing the death screen takes away the player's only
      * way to respawn, so it happens only when a server explicitly asks for it.
      */
-    public static String deathScreenUrl() {
-        String u = instance.deathScreenUrl;
-        return u == null ? "" : u.trim();
+    public static boolean hideDeathScreen() {
+        Boolean v = instance.hideDeathScreen;
+        return v != null && v;
     }
 
     /**
@@ -349,12 +273,6 @@ public final class WebviewServerConfig {
         return Math.max(0, instance.assetBytesPerSecond);
     }
 
-    /** Whether operators are told in chat on join. True unless the file says otherwise. */
-    public static boolean updateNotifyInChat() {
-        Boolean v = instance.updateNotifyInChat;
-        return v == null || v;
-    }
-
     /** Placeholder ids a page may ask the value of, without the surrounding %. Never null. */
     public static List<String> pagePlaceholders() {
         List<String> p = instance.pagePlaceholders;
@@ -371,30 +289,6 @@ public final class WebviewServerConfig {
     public static List<String> itemUrlOrigins() {
         List<String> o = instance.itemUrlOrigins;
         return o == null ? List.of() : List.copyOf(o);
-    }
-
-    /** LuckPerms meta keys a page may read. */
-    public static List<String> pageMetaKeys() {
-        List<String> k = instance.pageMetaKeys;
-        return k == null ? List.of() : List.copyOf(k);
-    }
-
-    /** The page opened on join; empty when there is none. */
-    public static String joinPageUrl() {
-        JoinPage j = instance.joinPage;
-        return j == null || j.url == null ? "" : j.url.trim();
-    }
-
-    /** Whether the join page opens only on a player's first visit. */
-    public static boolean joinPageFirstJoinOnly() {
-        JoinPage j = instance.joinPage;
-        return j != null && j.firstJoinOnly != null && j.firstJoinOnly;
-    }
-
-    /** Ticks between joining (or the HUD opening) and the join page opening. */
-    public static int joinPageDelayTicks() {
-        JoinPage j = instance.joinPage;
-        return j == null ? 40 : j.delayTicks;
     }
 
     /** Newline-joined trusted origins, for compact transport to the client. */

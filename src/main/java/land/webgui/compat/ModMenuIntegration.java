@@ -1,4 +1,3 @@
-//? if fabric {
 package land.webgui.compat;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
@@ -18,4 +17,3 @@ public class ModMenuIntegration implements ModMenuApi {
         return WebGUISettingsScreen::new;
     }
 }
-//? }

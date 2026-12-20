@@ -34,7 +34,7 @@ public final class Payloads {
         }
     }
 
-    /** S2C on {@link Protocol.Channel#OPEN_WEB}: open {@code url} as {@link Protocol#MODE_GUI} or {@link Protocol#MODE_HUD}. */
+    /** S2C on {@link Protocol.Channel#OPEN_WEB}: {@code url} as {@link Protocol#MODE_APP} or {@link Protocol#MODE_GUI}. */
     public record OpenWeb(int protocolVersion, int mode, String url) {
         public byte[] encode() {
             return new Wire.Writer().varInt(protocolVersion).varInt(mode).string(url, MAX_URL_LENGTH).bytes();
@@ -43,20 +43,6 @@ public final class Payloads {
         public static OpenWeb decode(byte[] data) {
             Wire.Reader r = new Wire.Reader(data);
             OpenWeb p = new OpenWeb(r.varInt(), r.varInt(), r.string(MAX_URL_LENGTH));
-            r.end();
-            return p;
-        }
-    }
-
-    /** S2C on {@link Protocol.Channel#MAIN_MENU}: the page the main-menu key opens; empty clears it. */
-    public record MainMenu(String url) {
-        public byte[] encode() {
-            return new Wire.Writer().string(url, MAX_URL_LENGTH).bytes();
-        }
-
-        public static MainMenu decode(byte[] data) {
-            Wire.Reader r = new Wire.Reader(data);
-            MainMenu p = new MainMenu(r.string(MAX_URL_LENGTH));
             r.end();
             return p;
         }
@@ -119,18 +105,18 @@ public final class Payloads {
     }
 
     /**
-     * S2C on {@link Protocol.Channel#DEATH_SCREEN}: the page that replaces the death screen, and
-     * what killed the player as JSON. Sent on join with empty info, so the client knows before
-     * anyone dies whether to hold back the vanilla screen.
+     * S2C on {@link Protocol.Channel#HIDE_DEATH_SCREEN}: whether the app page stands in for the
+     * vanilla death screen. Sent on join, so the client knows before anyone dies. One byte, a
+     * boolean to the mod.
      */
-    public record DeathScreen(String url, String infoJson) {
+    public record HideDeathScreen(boolean hide) {
         public byte[] encode() {
-            return new Wire.Writer().string(url, MAX_URL_LENGTH).string(infoJson, MAX_EVENT_DATA_LENGTH).bytes();
+            return new Wire.Writer().varInt(hide ? 1 : 0).bytes();
         }
 
-        public static DeathScreen decode(byte[] data) {
+        public static HideDeathScreen decode(byte[] data) {
             Wire.Reader r = new Wire.Reader(data);
-            DeathScreen p = new DeathScreen(r.string(MAX_URL_LENGTH), r.string(MAX_EVENT_DATA_LENGTH));
+            HideDeathScreen p = new HideDeathScreen(r.varInt() != 0);
             r.end();
             return p;
         }

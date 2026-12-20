@@ -17,15 +17,15 @@ public final class Protocol {
      * Bumped when a payload's layout changes. A client compares it with its own and tells the
      * player when the server speaks a different one, instead of misreading the bytes.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** The namespace of every channel. */
     public static final String NAMESPACE = "webgui";
 
-    /** {@link Payloads.OpenWeb#mode()}: a full-screen page. */
+    /** {@link Payloads.OpenWeb#mode()}: a route of the app page, with the cursor and the keyboard. */
     public static final int MODE_GUI = 0;
-    /** {@link Payloads.OpenWeb#mode()}: a transparent overlay. */
-    public static final int MODE_HUD = 1;
+    /** {@link Payloads.OpenWeb#mode()}: the app page, opened once and kept; empty closes it. */
+    public static final int MODE_APP = 1;
 
     // --- Limits. A reader refuses anything longer, and a client drops the connection on a
     // string over its limit, so a writer must refuse rather than cut.
@@ -46,10 +46,8 @@ public final class Protocol {
 
     /** The channels, by the path under {@link #NAMESPACE}. */
     public enum Channel {
-        /** S2C: open a page as a GUI or a HUD. */
+        /** S2C: the app page, or a route of it to open. */
         OPEN_WEB("open_web"),
-        /** S2C: the page the main-menu key opens. */
-        MAIN_MENU("set_main_menu"),
         /** S2C: a named event for the open page. */
         EMIT_TO_PAGE("emit_to_page"),
         /** C2S: a named event from a page. */
@@ -58,8 +56,8 @@ public final class Protocol {
         ENTITY_CONTEXT("entity_context"),
         /** S2C: origins whose pages may run commands and use chat. */
         TRUSTED_ORIGINS("trusted_origins"),
-        /** S2C: the page that replaces the death screen. */
-        DEATH_SCREEN("death_screen"),
+        /** S2C: whether the app page stands in for the vanilla death screen. */
+        HIDE_DEATH_SCREEN("hide_death_screen"),
         /** S2C: what the server runs, sent on join. */
         HELLO("hello"),
         /** S2C: the pages the server hosts. */

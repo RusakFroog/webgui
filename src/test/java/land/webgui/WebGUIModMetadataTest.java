@@ -12,13 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks the mod is correctly declared for the active Stonecutter loader —
- * {@code fabric.mod.json} or {@code neoforge.mods.toml} — without booting the
- * game (so it also covers NeoForge, where the launch test can't run).
+ * Checks the mod is correctly declared in {@code fabric.mod.json}, without booting the game.
  *
  * <p>Many classpath jars ship a file at the same path, so we scan all matching
  * resources for ours; if loom strips ours from the test classpath, the checks
- * are skipped (the Fabric launch test already exercises loader parsing).
+ * are skipped (the launch test already exercises loader parsing).
  */
 class WebGUIModMetadataTest {
 
@@ -53,12 +51,11 @@ class WebGUIModMetadataTest {
     }
 
     @Test
-    void declaresModAndEntrypointsForActiveLoader() throws Exception {
+    void declaresModAndEntrypoints() throws Exception {
         String fabric = findOurs("fabric.mod.json", "land.webgui.WebGUIMod");
-        String neoforge = findOurs("META-INF/neoforge.mods.toml", "modId = \"" + MOD_ID + "\"");
-        Assumptions.assumeTrue(fabric != null || neoforge != null,
+        Assumptions.assumeTrue(fabric != null,
                 "our loader metadata is not exposed on the dev/test classpath — skipping "
-                        + "(the Fabric launch test covers loader parsing directly)");
+                        + "(the launch test covers loader parsing directly)");
 
         if (fabric != null) {
             assertContains(fabric, "\"webgui\"", "fabric.mod.json declares mod id webgui");
@@ -69,42 +66,22 @@ class WebGUIModMetadataTest {
             assertTrue(!fabric.contains("${version}"),
                     "version placeholder should be expanded by processResources");
         }
-        if (neoforge != null) {
-            assertContains(neoforge, "javafml", "uses the javafml loader");
-            assertContains(neoforge, "webgui.mixins.json", "registers the mixin config");
-            assertContains(neoforge, "modId = \"neoforge\"", "depends on neoforge");
-            assertContains(neoforge, "modId = \"minecraft\"", "depends on minecraft");
-            assertTrue(!neoforge.contains("${version}"),
-                    "version placeholder should be expanded by processResources");
-        }
     }
 
     /**
      * The Mods list is where a player looks to see what they installed and who wrote it,
-     * and a declared icon that is not in the jar shows as a blank tile. Both loaders read
-     * these from different files, so it is easy to fix one and forget the other.
+     * and a declared icon that is not in the jar shows as a blank tile.
      */
     @Test
     void declaresAuthorshipAndAnIconThatIsActuallyShipped() throws Exception {
         String fabric = findOurs("fabric.mod.json", "land.webgui.WebGUIMod");
-        String neoforge = findOurs("META-INF/neoforge.mods.toml", "modId = \"" + MOD_ID + "\"");
-        Assumptions.assumeTrue(fabric != null || neoforge != null,
+        Assumptions.assumeTrue(fabric != null,
                 "our loader metadata is not exposed on the dev/test classpath — skipping");
 
         if (fabric != null) {
             assertContains(fabric, "KoSHeroff", "fabric.mod.json names the author");
             assertContains(fabric, "icon-128.png", "declares a 128px icon");
             assertContains(fabric, "https://webgui.space", "links to the homepage");
-        }
-        if (neoforge != null) {
-            assertContains(neoforge, "authors = \"KoSHeroff\"", "neoforge.mods.toml names the author");
-            // Either spelling: the build renames logoFile to iconFile from 26.3. What matters
-            // is that an icon is declared and that the file it names is shipped.
-            assertTrue(neoforge.contains("logoFile = \"icon-256.png\"")
-                            || neoforge.contains("iconFile = \"icon-256.png\""),
-                    "declares an icon file, under whichever key this version uses");
-            assertContains(neoforge, "displayURL", "links to the homepage");
-            assertContains(neoforge, "issueTrackerURL", "links to the issue tracker");
         }
 
         for (String icon : new String[] { "/icon-128.png", "/icon-256.png" }) {

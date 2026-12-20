@@ -213,6 +213,10 @@ final class CefWebView implements WebView {
         listeners.forEach(listener -> listener.onCursor(cssCursor));
     }
 
+    void notifyRendererGone(String reason) {
+        listeners.forEach(listener -> listener.onRendererGone(reason));
+    }
+
     void notifyDownload(space.webgui.wmc.api.Download download) {
         listeners.forEach(listener -> listener.onDownload(download));
     }

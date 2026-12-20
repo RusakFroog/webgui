@@ -9,18 +9,7 @@ import json
 import sys
 
 EXPECTED = {
-    "mc1.20.1-fabric":    ("fabric",   "1.20.1"),
-    "mc1.21.1-fabric":    ("fabric",   "1.21", "1.21.1"),
     "mc1.21.11-fabric":   ("fabric",   "1.21.11"),
-    "mc1.21.1-neoforge":  ("neoforge", "1.21", "1.21.1"),
-    "mc1.21.11-neoforge": ("neoforge", "1.21.11"),
-    "mc26.1.2-neoforge":  ("neoforge", "26.1.2"),
-    "mc26.1.2-fabric":    ("fabric",   "26.1", "26.1.1", "26.1.2"),
-    "mc26.2-neoforge":    ("neoforge", "26.2"),
-    "mc26.2-fabric":      ("fabric",   "26.2"),
-    "mc26.3-fabric":      ("fabric",   "26.3"),
-    "mc26.3-neoforge":    ("neoforge", "26.3"),
-    "mc26.4-fabric":      ("fabric",   "26.4-rc-1"),
     "paper":              ("paper", "1.20.1", "1.20.2", "1.20.4", "1.20.5", "1.20.6", "1.21", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1.1", "26.1.2", "26.2", "26.3"),
 }
 

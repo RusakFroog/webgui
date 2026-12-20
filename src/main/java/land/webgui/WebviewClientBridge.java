@@ -42,17 +42,8 @@ public final class WebviewClientBridge {
         if (!WebBrowser.ready()) return;
         if (player == null) return;
 
-        WebBrowser main = WebSession.browser();
-        WebBrowser hud  = WebSession.hudBrowser();
-        // isTextureReady on both loaders, not getRenderer().getTextureID() != 0 on one of
-        // them. Rinku 3 keeps the browser's texture as a Blaze3D GpuTexture, which need
-        // not have a raw GL id at all — on NeoForge 1.21.11 that id stayed 0, so this test
-        // never passed and the page received exactly one payload, the one pushed when its
-        // document loaded. Position, health, everything: frozen at the value it had on
-        // open, with nothing in the log to say so.
-        boolean hasMain = main != null && (!requireTexture || main.isTextureReady());
-        boolean hasHud  = hud  != null && hud != main;
-        if (!hasMain && !hasHud) return;
+        WebBrowser page = WebSession.browser();
+        if (page == null || (requireTexture && !page.isTextureReady())) return;
 
         JsonObject payload = buildPayload(client, player);
         String clientJson = GSON.toJson(payload);
@@ -86,8 +77,7 @@ public final class WebviewClientBridge {
                 + "if(typeof window.webgui.onClientInfo==='function')try{window.webgui.onClientInfo(c);}catch(ex){console.error(ex);}"
                 + "})();";
 
-        if (hasMain) executeJs(main, js);
-        if (hasHud)  executeJs(hud,  js);
+        executeJs(page, js);
     }
 
     /**
@@ -133,12 +123,7 @@ public final class WebviewClientBridge {
         JsonObject o = new JsonObject();
         o.addProperty("playerUuid",  player.getUUID().toString());
         o.addProperty("username",    player.getName().getString());
-        o.addProperty("webviewMode", WebSession.mode().name());
-        //? if >=1.21.5 {
         o.addProperty("dimension",   player.level().dimension().identifier().toString());
-        //? } else {
-        /*o.addProperty("dimension",   player.level().dimension().location().toString());
-        *///? }
         o.addProperty("health",    player.getHealth());
         o.addProperty("maxHealth", player.getMaxHealth());
         o.addProperty("food",      player.getFoodData().getFoodLevel());

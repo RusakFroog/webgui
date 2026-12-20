@@ -15,11 +15,11 @@ class PayloadsTest {
 
     @Test
     void openWebLayout() {
-        byte[] bytes = new Payloads.OpenWeb(1, Protocol.MODE_HUD, "https://a.b/").encode();
+        byte[] bytes = new Payloads.OpenWeb(1, Protocol.MODE_APP, "https://a.b/").encode();
         byte[] url = "https://a.b/".getBytes(StandardCharsets.UTF_8);
         byte[] expected = new byte[3 + url.length];
         expected[0] = 1;            // protocol version
-        expected[1] = 1;            // HUD
+        expected[1] = 1;            // the app page
         expected[2] = (byte) url.length;
         System.arraycopy(url, 0, expected, 3, url.length);
         assertArrayEquals(expected, bytes);
@@ -42,12 +42,12 @@ class PayloadsTest {
         String text = "Привет — 🌍 \"x\"";
         assertEquals(new Payloads.Hello(1, "2.3.0+paper"), Payloads.Hello.decode(new Payloads.Hello(1, "2.3.0+paper").encode()));
         assertEquals(new Payloads.OpenWeb(1, 0, text), Payloads.OpenWeb.decode(new Payloads.OpenWeb(1, 0, text).encode()));
-        assertEquals(new Payloads.MainMenu(text), Payloads.MainMenu.decode(new Payloads.MainMenu(text).encode()));
         assertEquals(new Payloads.EmitToPage("e", text), Payloads.EmitToPage.decode(new Payloads.EmitToPage("e", text).encode()));
         assertEquals(new Payloads.PageEvent("c", text), Payloads.PageEvent.decode(new Payloads.PageEvent("c", text).encode()));
         assertEquals(new Payloads.EntityContext(text), Payloads.EntityContext.decode(new Payloads.EntityContext(text).encode()));
         assertEquals(new Payloads.TrustedOrigins("a\nb"), Payloads.TrustedOrigins.decode(new Payloads.TrustedOrigins("a\nb").encode()));
-        assertEquals(new Payloads.DeathScreen(text, "{}"), Payloads.DeathScreen.decode(new Payloads.DeathScreen(text, "{}").encode()));
+        assertEquals(new Payloads.HideDeathScreen(true), Payloads.HideDeathScreen.decode(new Payloads.HideDeathScreen(true).encode()));
+        assertEquals(new Payloads.HideDeathScreen(false), Payloads.HideDeathScreen.decode(new Payloads.HideDeathScreen(false).encode()));
         assertEquals(new Payloads.AssetManifest("r", text), Payloads.AssetManifest.decode(new Payloads.AssetManifest("r", text).encode()));
         assertEquals(new Payloads.AssetRequest(text), Payloads.AssetRequest.decode(new Payloads.AssetRequest(text).encode()));
         Payloads.AssetChunk chunk = Payloads.AssetChunk.decode(new Payloads.AssetChunk("p", 1, 3, new byte[] {1, 2, 3}).encode());
@@ -77,8 +77,8 @@ class PayloadsTest {
     @Test
     void channelIds() {
         assertEquals("webgui:open_web", Protocol.Channel.OPEN_WEB.id());
-        assertEquals("webgui:set_main_menu", Protocol.Channel.MAIN_MENU.id());
+        assertEquals("webgui:hide_death_screen", Protocol.Channel.HIDE_DEATH_SCREEN.id());
         assertEquals("webgui:page_event", Protocol.Channel.PAGE_EVENT.id());
-        assertEquals(11, Protocol.Channel.values().length);
+        assertEquals(10, Protocol.Channel.values().length);
     }
 }

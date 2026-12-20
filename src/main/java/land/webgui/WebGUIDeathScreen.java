@@ -1,84 +1,55 @@
 package land.webgui;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 /**
- * Client-side state for the custom death screen.
+ * Whether the server's page stands in for the vanilla death screen.
  *
- * The URL arrives on join, long before anyone dies, because the decision to
- * suppress the vanilla screen has to be made the instant Minecraft tries to
- * open it. Learning the URL at death time would be a race against the vanilla
- * death packet, and losing that race means the player sees the wrong screen.
- *
- * The info JSON arrives with the death itself and is held here rather than
- * pushed straight at the page: the page is only just being created at that
- * point, so an immediate emit would land before any listener exists. It is
- * replayed once the document has loaded instead.
+ * The answer arrives on join, long before anyone dies, because it is needed the instant
+ * Minecraft tries to open its screen. What the page shows, and the respawn itself, are
+ * between the page and the server.
  */
 public final class WebGUIDeathScreen {
 
-    private static String url = "";
-    private static String pendingInfo = "";
-    private static boolean active;
-    private static boolean loadFailed;
+    private static boolean hidden;
 
     private WebGUIDeathScreen() {}
 
-    public static void setUrl(String newUrl) {
-        url = newUrl == null ? "" : newUrl.trim();
+    public static void setHidden(boolean value) {
+        hidden = value;
     }
 
-    public static String url() {
-        return url;
+    public static boolean hidden() {
+        return hidden;
     }
 
-    /** Whether the server asked for a custom death screen at all. */
-    public static boolean configured() {
-        return !url.isBlank();
-    }
-
-    public static void setInfo(String json) {
-        pendingInfo = (json == null || json.isBlank()) ? "null" : json;
-    }
-
-
-    /** The death payload to hand the page, or null when there is nothing to replay. */
-    public static String info() {
-        return pendingInfo.isBlank() ? null : pendingInfo;
+    static boolean playerDead(Minecraft client) {
+        return client.player != null && client.player.isDeadOrDying();
     }
 
     /**
-     * True while our page is standing in for the vanilla death screen. Guards the
-     * respawn channel so a page cannot respawn a player who is alive, and lets the
-     * screen refuse to close on Escape the way the vanilla one does.
+     * What to open instead of {@code opening}: the page in place of the vanilla death screen,
+     * anything else as it is.
+     *
+     * Closing a screen counts too: for a dead player the game answers {@code setScreen(null)}
+     * with a death screen it makes itself.
+     *
+     * A page that is not there, did not load or crashed leaves the vanilla screen alone:
+     * without it the player would have no way to respawn.
      */
-    public static boolean active() {
-        return active;
-    }
-
-    public static void setActive(boolean value) {
-        active = value;
-        if (!value) {
-            loadFailed = false;
+    public static Screen replace(Minecraft client, Screen opening) {
+        if (!hidden || !WebSession.pageAlive()) {
+            return opening;
         }
+        boolean death = opening instanceof DeathScreen
+                || opening == null && client.level != null && playerDead(client) && client.player.shouldShowDeathScreen();
+        return death ? new WebViewScreen() : opening;
     }
 
-    /**
-     * Set when the death page fails to load. Without an escape hatch a broken or
-     * unreachable page would trap the player on a blank screen with no way to
-     * respawn, which is worse than having no custom death screen at all.
-     */
-    public static boolean loadFailed() {
-        return loadFailed;
-    }
-
-    public static void setLoadFailed(boolean value) {
-        loadFailed = value;
-    }
-
-    /** Called on disconnect: none of this may carry across servers. */
+    /** Called on disconnect: this may not carry across servers. */
     public static void clear() {
-        url = "";
-        pendingInfo = "";
-        active = false;
-        loadFailed = false;
+        hidden = false;
     }
 }

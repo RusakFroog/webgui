@@ -2,116 +2,35 @@ package land.webgui;
 
 import land.webgui.compat.Mc;
 import land.webgui.browser.WebBrowser;
-//? if fabric {
-//? if >=26 {
-/*import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-*///? } else {
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-//? }
 import net.minecraft.client.Minecraft;
-//? if >=26 {
-/*// GuiGraphics is gone from the HUD path in 26: the game extracts render state first.
-*///? } else {
 import net.minecraft.client.gui.GuiGraphics;
-//? }
-//? if >=1.20.5 {
 import net.minecraft.client.DeltaTracker;
-//? }
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? }
-//? if >=26 {
-/*import net.minecraft.client.gui.GuiGraphicsExtractor;
-*///? }
-import net.minecraft.network.chat.Component;
-//? } else {
-/*import net.minecraft.client.Minecraft;
-//? if >=1.21.5 {
-import net.minecraft.resources.Identifier;
-//? }
-//? if >=26 {
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-//? } else {
-import net.minecraft.client.gui.GuiGraphics;
-//? }
-import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.common.NeoForge;*/
-//? }
 
+/**
+ * Draws the page over the game, and lends it the mouse while the player holds the HUD key's
+ * interactive mode. With a {@link WebViewScreen} open the screen draws it instead.
+ */
 public final class WebHudOverlay {
-    private static boolean hudVisible;
-    private static boolean hudPageReady;
+    private static boolean pageReady;
     private static boolean hudInteractive;
     private static int lastPixelW = -1;
     private static int lastPixelH = -1;
     private static boolean cursorUnlockedForWebHud;
-    private static boolean restoreHudAfterGuiClose;
 
     private WebHudOverlay() {}
-
-    public static boolean isHudVisible() {
-        return hudVisible;
-    }
 
     public static boolean isHudInteractive() {
         return hudInteractive;
     }
 
-    public static void setHudInteractive(boolean value) {
-        hudInteractive = value;
-    }
-
     public static boolean shouldDeliverHudBrowserInput(Minecraft client) {
-        if (client == null || !WebBrowser.ready()) {
-            return false;
-        }
-        boolean hasGui1 = Mc.screen(client) != null;
-        if (!hudVisible || !hudInteractive || hasGui1) {
-            return false;
-        }
-        if (WebSession.mode() != WebSession.Mode.HUD_OVERLAY) {
-            return false;
-        }
-        return WebSession.browser() != null;
-    }
-
-    public static boolean shouldForwardHudArrowKeys(Minecraft client) {
-        if (client == null || !WebBrowser.ready()) {
-            return false;
-        }
-        boolean hasGui2 = Mc.screen(client) != null;
-        if (!hudVisible || hasGui2) {
-            return false;
-        }
-        if (hudInteractive) {
-            return false;
-        }
-        if (WebSession.mode() != WebSession.Mode.HUD_OVERLAY) {
-            return false;
-        }
-        return WebSession.browser() != null;
-    }
-
-    public static boolean shouldBlockVanillaWorldInteractions(Minecraft client) {
-        if (client == null || Mc.screen(client) != null) {
-            return false;
-        }
-        if (!hudVisible || !hudInteractive) {
-            return false;
-        }
-        return client.level != null;
+        return client != null && hudInteractive && Mc.screen(client) == null && WebSession.browser() != null;
     }
 
     public static void tickCursor(Minecraft client) {
         if (Mc.screen(client) != null) {
-            return;
-        }
-        if (!hudVisible) {
-            if (cursorUnlockedForWebHud) {
-                client.mouseHandler.grabMouse();
-                cursorUnlockedForWebHud = false;
-            }
             return;
         }
         if (hudInteractive) {
@@ -125,221 +44,89 @@ public final class WebHudOverlay {
         }
     }
 
-    public static void applyServerOpen(Minecraft client, String url) {
-        String u = url == null || url.isBlank() ? StartUrls.primary() : url;
-        if (Mc.screen(client) != null) {
-            Mc.openScreen(client, null);
-        }
-        restoreHudAfterGuiClose = false;
-        hudVisible = true;
-        hudPageReady = false;
-        hudInteractive = false;
-        lastPixelW = -1;
-        lastPixelH = -1;
-        WebSession.openForHud(u);
-        resizeBrowser(client);
-    }
-
-    public static void toggleHud(Minecraft client) {
-        if (Mc.screen(client) instanceof WebViewScreen) {
-            return;
-        }
-        if (!WebBrowser.ready()) {
-            notifyMcefMissing(client);
-            return;
-        }
-        if (hudVisible) {
-            hudVisible = false;
-            hudPageReady = false;
-            hudInteractive = false;
-            WebSession.closeHudOnly();
-            lastPixelW = -1;
-            lastPixelH = -1;
-            if (cursorUnlockedForWebHud) {
-                client.mouseHandler.grabMouse();
-                cursorUnlockedForWebHud = false;
-            }
-        } else {
-            hudVisible = true;
-            hudPageReady = false;
-            hudInteractive = false;
-            WebSession.openForHud(StartUrls.primary());
-            resizeBrowser(client);
-        }
-    }
-
     public static void toggleInteractive(Minecraft client) {
-        if (!WebBrowser.ready()) {
-            return;
-        }
-        boolean hasGui7 = Mc.screen(client) != null;
-        if (!hudVisible || hasGui7) {
+        WebBrowser browser = WebSession.browser();
+        if (browser == null || Mc.screen(client) != null) {
             return;
         }
         hudInteractive = !hudInteractive;
-        if (hudInteractive) {
-            client.mouseHandler.releaseMouse();
-            cursorUnlockedForWebHud = true;
-        } else if (cursorUnlockedForWebHud) {
-            client.mouseHandler.grabMouse();
-            cursorUnlockedForWebHud = false;
+        if (!hudInteractive) {
+            browser.releaseInput();
         }
-    }
-
-    public static boolean isHudPageReady() {
-        return hudPageReady;
+        tickCursor(client);
     }
 
     /**
-     * Clears all HUD overlay state. Called when leaving a world (disconnect / exit to title)
-     * so a server-opened HUD does not linger on the main menu. The owning browser is closed
-     * separately via {@link WebSession#dispose()}.
+     * Clears all overlay state. Called when leaving a world (disconnect / exit to title).
+     * The browser is closed separately via {@link WebSession#dispose()}.
      */
     public static void reset() {
-        hudVisible = false;
-        hudPageReady = false;
+        pageReady = false;
         hudInteractive = false;
-        restoreHudAfterGuiClose = false;
         cursorUnlockedForWebHud = false;
         lastPixelW = -1;
         lastPixelH = -1;
     }
 
-    public static void onGuiOpened() {
-        // Only decided when a gui is opening over the hud. A gui replacing another gui
-        // runs this too, and by then the mode is already GUI_SCREEN, so recomputing it
-        // here answered "there is no hud to put back" and threw the parked one away.
-        if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
-            restoreHudAfterGuiClose = hudVisible;
-        }
-        hudInteractive = false;
+    static void onBrowserOpened() {
+        pageReady = false;
         lastPixelW = -1;
         lastPixelH = -1;
-        Minecraft c = Minecraft.getInstance();
-        if (cursorUnlockedForWebHud && c != null) {
-            c.mouseHandler.grabMouse();
-            cursorUnlockedForWebHud = false;
-        }
+        resizeBrowser(Minecraft.getInstance());
     }
 
-    public static void onGuiClosed(Minecraft client) {
-        if (!restoreHudAfterGuiClose) {
-            return;
-        }
-        restoreHudAfterGuiClose = false;
-        if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY && WebSession.browser() != null) {
-            hudVisible = true;
-            hudInteractive = false;
-            lastPixelW = -1;
-            lastPixelH = -1;
-            resizeBrowser(client);
-        }
+    /** The page has all the input now; when it gives it back, the mouse goes to the game. */
+    static void onFocused() {
+        hudInteractive = false;
+        // Not grabbed here: the game does that itself when the screen closes, and grabbing it
+        // under an open screen would close that screen.
+        cursorUnlockedForWebHud = false;
     }
 
-    static void onHudBrowserLoadStart(WebBrowser browser) {
-        if (browser == null) {
-            return;
-        }
-        if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY && browser == WebSession.browser()) {
-            hudPageReady = false;
-        }
+    static void onPageGone() {
+        pageReady = false;
+        hudInteractive = false;
     }
 
-    static void onHudBrowserLoadFinished(WebBrowser browser) {
-        if (browser == null) {
-            return;
-        }
-        if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY && browser == WebSession.browser()) {
-            hudPageReady = true;
+    static void onPageLoaded(WebBrowser browser) {
+        if (browser == WebSession.browser()) {
+            pageReady = true;
             WebViewLayout.applyZoom(browser);
         }
     }
 
-    //? if fabric {
-    //? if >=26 {
-    /*public static void register() {
-        // Not an event any more: 26 keeps an ordered list of HUD elements, and a mod adds
-        // one rather than hooking the whole HUD being drawn. Last, so the page sits over
-        // the game's own bars rather than under them.
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "page"),
-                WebHudOverlay::onHudRender);
-    }
-    *///? } else {
     public static void register() {
         HudRenderCallback.EVENT.register(WebHudOverlay::onHudRender);
     }
-    //? }
-    //? } else {
-    /*public static void register() {
-        NeoForge.EVENT_BUS.addListener(WebHudOverlay::onHudRender);
-    }*/
-    //? }
 
-    //? if fabric {
-    //? if >26.3 {
-    /*private static void onHudRender(GuiGraphicsExtractor context) {
-    *///? } else if >=26 {
-    /*private static void onHudRender(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
-    *///? } else {
-    //? if >=1.20.5 {
     private static void onHudRender(GuiGraphics context, DeltaTracker tickCounter) {
-    //? } else {
-    /*private static void onHudRender(GuiGraphics context, float tickDelta) {*/
-    //? }
-    //? }
-    //? } else {
-    /*//? if >=1.20.5 {
-    private static void onHudRender(RenderGuiEvent.Post event) {
-        //? if >=26 {
-        GuiGraphicsExtractor context = event.getGuiGraphics();
-        //? } else {
-        GuiGraphics context = event.getGuiGraphics();
-        //? }
-    //? } else {
-    private static void onHudRender(RenderGuiEvent.Post event) {
-        GuiGraphics context = event.getGuiGraphics();
-    //? }*/
-    //? }
-        if (!hudVisible) {
+        Minecraft client = Minecraft.getInstance();
+        if (Mc.screen(client) instanceof WebViewScreen) {
             return;
         }
-        WebBrowser browser = WebSession.hudBrowser();
+        draw(context);
+        // Only while the page holds the mouse, or a player looking around gets its cursor.
+    }
+
+    // The page over the whole window, for the overlay and for WebViewScreen.
+    static void draw(GuiGraphics context) {
+        WebBrowser browser = WebSession.browser();
         if (browser == null) {
             return;
         }
         Minecraft client = Minecraft.getInstance();
-
         resizeBrowser(client);
-
-        if (!hudPageReady) {
+        if (!pageReady || !browser.isTextureReady()) {
             return;
         }
-        if (!browser.isTextureReady()) return;
-        //? if >=1.21.5 {
         net.minecraft.resources.Identifier tex = browser.getTextureIdentifier();
-        //? } else {
-        /*net.minecraft.resources.ResourceLocation tex = browser.getTextureIdentifier();
-        *///? }
         if (tex == null) return;
         int sw = client.getWindow().getGuiScaledWidth();
         int sh = client.getWindow().getGuiScaledHeight();
-        //? if >=1.21.5 {
-        context.blit(land.webgui.compat.Pipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
-        //? } else {
-        /*context.blit(tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
-        *///? }
-        // Only while the HUD holds the mouse, or a player looking around gets the page's cursor.
-        //? if >26.2 {
-        /*if (hudInteractive) {
-            browser.requestCursor(context);
-        }
-        *///? }
+        context.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
     }
 
     public static boolean containsMouse(double mouseX, double mouseY, Minecraft client) {
-        if (!hudVisible) {
-            return false;
-        }
         int sw = client.getWindow().getGuiScaledWidth();
         int sh = client.getWindow().getGuiScaledHeight();
         return mouseX >= 0 && mouseY >= 0 && mouseX < sw && mouseY < sh;
@@ -356,7 +143,7 @@ public final class WebHudOverlay {
     }
 
     static void resizeBrowser(Minecraft client) {
-        WebBrowser browser = WebSession.hudBrowser();
+        WebBrowser browser = WebSession.browser();
         if (browser == null) {
             return;
         }
@@ -376,17 +163,5 @@ public final class WebHudOverlay {
         var window = client.getWindow();
         return WebViewLayout.browserSize(
                 window.getGuiScaledWidth(), window.getGuiScaledHeight(), window.getGuiScale());
-    }
-
-    private static void notifyMcefMissing(Minecraft client) {
-        if (client.player != null) {
-            //? if >=26 {
-            /*client.player.sendSystemMessage(
-                    Component.translatable("message.webgui.mcef_not_ready"));
-            *///? } else {
-            client.player.displayClientMessage(
-                    Component.translatable("message.webgui.mcef_not_ready"), false);
-            //? }
-        }
     }
 }

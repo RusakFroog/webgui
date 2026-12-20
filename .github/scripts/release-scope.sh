@@ -3,7 +3,7 @@
 # What a release has to publish: the mod, the Paper plugin, or both. Compares the commit being
 # released with the previous release tag and prints, for $GITHUB_OUTPUT:
 #
-#   mod=true|false     the mod's sources, its Minecraft targets or its build changed
+#   mod=true|false     the mod's sources or its build changed
 #   paper=true|false   the plugin's sources or build changed
 #
 # The protocol module and the Gradle wrapper are part of both. gradle.properties is left out:
@@ -27,7 +27,7 @@ fi
 
 changed="$(git diff --name-only "$prev" HEAD)"
 both='^(protocol/src/main/|gradle/|gradlew|gradlew\.bat$)'
-mod='^(src/main/|versions/[^/]+/gradle\.properties$|build\.gradle$|settings\.gradle$|stonecutter\.gradle$)'
+mod='^(src/main/|build\.gradle$|settings\.gradle$)'
 paper='^(paper/src/main/|paper/build\.gradle$)'
 
 mod_changed=false

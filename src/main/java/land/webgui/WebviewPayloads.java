@@ -2,17 +2,11 @@ package land.webgui;
 
 import land.webgui.protocol.Protocol;
 
-//? if >=1.20.5 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-//? }
-//? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
-//? } else {
-/*import net.minecraft.resources.ResourceLocation;
-*///? }
 
 public final class WebviewPayloads {
     private WebviewPayloads() {}
@@ -32,48 +26,18 @@ public final class WebviewPayloads {
      */
     public static final int ASSET_CHUNK_BYTES = Protocol.ASSET_CHUNK_BYTES;
 
-    // Channel identifiers — used in both legacy (1.20.1) and modern networking
-    //? if >=1.21.5 {
+    // Channel identifiers
     public static final Identifier OPEN_WEB_CHANNEL       = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
-    public static final Identifier MAIN_MENU_CHANNEL      = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
     public static final Identifier EMIT_TO_PAGE_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
     public static final Identifier PAGE_EVENT_CHANNEL     = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
     public static final Identifier ENTITY_CONTEXT_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
     public static final Identifier TRUSTED_ORIGINS_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
-    public static final Identifier DEATH_SCREEN_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
+    public static final Identifier HIDE_DEATH_SCREEN_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HIDE_DEATH_SCREEN.path());
     public static final Identifier HELLO_CHANNEL          = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
     public static final Identifier ASSET_MANIFEST_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
     public static final Identifier ASSET_REQUEST_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
     public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
-    //? } else {
-    /*//? if >=1.21 {
-    public static final ResourceLocation OPEN_WEB_CHANNEL       = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
-    public static final ResourceLocation MAIN_MENU_CHANNEL      = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
-    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
-    public static final ResourceLocation PAGE_EVENT_CHANNEL     = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
-    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
-    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
-    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
-    public static final ResourceLocation HELLO_CHANNEL          = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
-    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
-    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
-    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
-    //? } else {
-    public static final ResourceLocation OPEN_WEB_CHANNEL       = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
-    public static final ResourceLocation MAIN_MENU_CHANNEL      = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
-    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
-    public static final ResourceLocation PAGE_EVENT_CHANNEL     = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
-    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
-    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
-    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
-    public static final ResourceLocation HELLO_CHANNEL          = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
-    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
-    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
-    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
-    //? }
-    *///? }
 
-    //? if >=1.20.5 {
     // S2C: server emits a named event to the page.
     public record WebviewEmitS2CPayload(String eventName, String jsonPayload) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<WebviewEmitS2CPayload> TYPE =
@@ -98,7 +62,7 @@ public final class WebviewPayloads {
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    // displayMode: 0 = GUI, 1 = HUD
+    // displayMode: 0 = a route of the app page, 1 = the app page itself
     public record OpenWebS2CPayload(int protocolVersion, int displayMode, String url) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<OpenWebS2CPayload> TYPE =
                 new CustomPacketPayload.Type<>(OPEN_WEB_CHANNEL);
@@ -108,16 +72,6 @@ public final class WebviewPayloads {
                         ByteBufCodecs.VAR_INT, OpenWebS2CPayload::displayMode,
                         ByteBufCodecs.stringUtf8(WebviewNetworking.MAX_URL_LENGTH), OpenWebS2CPayload::url,
                         OpenWebS2CPayload::new);
-        @Override
-        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-    public record WebUIMainMenuPayload(String url) implements CustomPacketPayload {
-        public static final CustomPacketPayload.Type<WebUIMainMenuPayload> TYPE =
-                new CustomPacketPayload.Type<>(MAIN_MENU_CHANNEL);
-        public static final StreamCodec<RegistryFriendlyByteBuf, WebUIMainMenuPayload> STREAM_CODEC =
-                StreamCodec.composite(
-                        ByteBufCodecs.stringUtf8(WebviewNetworking.MAX_URL_LENGTH), WebUIMainMenuPayload::url,
-                        WebUIMainMenuPayload::new);
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -133,28 +87,22 @@ public final class WebviewPayloads {
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    // S2C: the page that replaces the vanilla death screen, plus what killed the player.
-    // The url arrives on join and on config reload with an empty info field so the client
-    // already knows whether to suppress the vanilla screen before anyone dies; deciding
-    // that at death time would race the vanilla death packet.
-    public record WebviewDeathS2CPayload(String url, String infoJson) implements CustomPacketPayload {
-        public static final CustomPacketPayload.Type<WebviewDeathS2CPayload> TYPE =
-                new CustomPacketPayload.Type<>(DEATH_SCREEN_CHANNEL);
-        public static final StreamCodec<RegistryFriendlyByteBuf, WebviewDeathS2CPayload> STREAM_CODEC =
+    // S2C: whether the app page stands in for the vanilla death screen. Sent on join and on
+    // config reload, so the client already knows before anyone dies; deciding that at death
+    // time would race the vanilla death packet.
+    public record WebviewHideDeathScreenS2CPayload(boolean hide) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<WebviewHideDeathScreenS2CPayload> TYPE =
+                new CustomPacketPayload.Type<>(HIDE_DEATH_SCREEN_CHANNEL);
+        public static final StreamCodec<RegistryFriendlyByteBuf, WebviewHideDeathScreenS2CPayload> STREAM_CODEC =
                 StreamCodec.composite(
-                        ByteBufCodecs.stringUtf8(WebviewNetworking.MAX_URL_LENGTH),
-                        WebviewDeathS2CPayload::url,
-                        ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH),
-                        WebviewDeathS2CPayload::infoJson,
-                        WebviewDeathS2CPayload::new);
+                        ByteBufCodecs.BOOL, WebviewHideDeathScreenS2CPayload::hide,
+                        WebviewHideDeathScreenS2CPayload::new);
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     // S2C: what the server is running, sent the moment a player joins. The client cannot
     // otherwise tell a server that speaks an older WebGUI protocol from one that speaks
-    // none at all, and the loaders disagree about what happens then: NeoForge refuses the
-    // connection with a message about its own version, Fabric lets the player in and
-    // silently drops every packet. This says plainly who is running what.
+    // none at all: Fabric lets the player in and silently drops every packet. This says plainly who is running what.
     public record WebviewHelloS2CPayload(int protocolVersion, String modVersion) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<WebviewHelloS2CPayload> TYPE =
                 new CustomPacketPayload.Type<>(HELLO_CHANNEL);
@@ -221,5 +169,4 @@ public final class WebviewPayloads {
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    //? }
 }
