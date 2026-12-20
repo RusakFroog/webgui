@@ -65,7 +65,11 @@ public final class Protocol {
         /** C2S: one hosted file, please. */
         ASSET_REQUEST("asset_request"),
         /** S2C: one slice of a hosted file. */
-        ASSET_CHUNK("asset_chunk");
+        ASSET_CHUNK("asset_chunk"),
+        /** C2S: a page calls a method of the server and waits for its answer. */
+        RPC_REQUEST("rpc_request"),
+        /** S2C: the answer to one {@link #RPC_REQUEST}, by its id. */
+        RPC_RESULT("rpc_result");
 
         private final String path;
 

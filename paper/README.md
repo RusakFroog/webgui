@@ -21,6 +21,7 @@ User documentation of the original, which the fork has partly left: <https://web
 | `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
 | `PageRequests` | Requests pages make on WebGUI's own channels, answered with the request's `id`. |
 | `ProxyRequests` | `webgui:proxy`: Velocity and BungeeCord through the `BungeeCord` plugin channel. |
+| `Rpc`, `RpcException` | Methods pages call with `callServerRpc`, one handler each, registered through `WebGUI.registerRpc`. |
 | `WebGUI`, `PageEventReceivedEvent` | The API for other plugins. |
 
 ## Build

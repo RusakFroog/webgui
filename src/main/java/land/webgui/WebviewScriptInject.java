@@ -88,8 +88,8 @@ public final class WebviewScriptInject {
                       window.location.href = resolved;
                     }, true);
                   }
-                  if (typeof window.webgui.postToGame !== 'function') {
-                    window.webgui.postToGame = function (payload) {
+                  if (typeof window.webgui.emitServer !== 'function') {
+                    window.webgui.emitServer = function (payload) {
                       var msg = typeof payload === 'string' ? payload : JSON.stringify(payload);
                       if (typeof window.cefQuery !== 'function') {
                         console.warn('[webgui] cefQuery unavailable');
@@ -103,21 +103,53 @@ public final class WebviewScriptInject {
                       });
                     };
                   }
+                  if (typeof window.webgui.postToGame !== 'function') {
+                    /** @deprecated Use webgui.emitServer. */
+                    window.webgui.postToGame = function (payload) {
+                      return window.webgui.emitServer(payload);
+                    };
+                  }
+                  if (typeof window.webgui.callServerRpc !== 'function') {
+                    // A method of the server's, by name. Resolves to what it returns; rejects
+                    // with an Error whose code says why: unknown_method, timeout, unsupported
+                    // (the server does not answer calls), or the handler's own code.
+                    window.webgui.callServerRpc = function (method, args) {
+                      return new Promise(function (resolve, reject) {
+                        function fail(code) {
+                          var e = new Error('callServerRpc ' + method + ': ' + code);
+                          e.code = code;
+                          reject(e);
+                        }
+                        if (typeof window.cefQuery !== 'function') { fail('unsupported'); return; }
+                        window.cefQuery({
+                          request: JSON.stringify({ channel: 'webgui:rpc', method: String(method),
+                            args: args === undefined ? null : args }),
+                          persistent: false,
+                          onSuccess: function (answer) {
+                            var value;
+                            try { value = answer ? JSON.parse(answer) : null; } catch (e) { fail('bad_answer'); return; }
+                            resolve(value);
+                          },
+                          onFailure: function (code, message) { fail(message || String(code)); }
+                        });
+                      });
+                    };
+                  }
                   if (typeof window.webgui.focus !== 'function') {
                     // The cursor, the mouse and the keyboard: webgui:focus when the page has
                     // them, webgui:blur when it no longer does, however that came about.
                     window.webgui.focus = function () {
-                      window.webgui.postToGame({ channel: 'focus' });
+                      window.webgui.emitServer({ channel: 'focus' });
                     };
                     window.webgui.unfocus = function () {
-                      window.webgui.postToGame({ channel: 'unfocus' });
+                      window.webgui.emitServer({ channel: 'unfocus' });
                     };
                   }
                   if (typeof window.webgui.showToast !== 'function') {
                     // A toast of the game's own, which outlives this page.
                     window.webgui.showToast = function (toast) {
                       var t = toast || {};
-                      window.webgui.postToGame({ channel: 'toast', title: t.title,
+                      window.webgui.emitServer({ channel: 'toast', title: t.title,
                         description: t.description, icon: t.icon, duration: t.duration });
                     };
                   }
@@ -125,21 +157,21 @@ public final class WebviewScriptInject {
                     // A game sound, under the player's own volume settings.
                     window.webgui.playSound = function (id, opts) {
                       var o = opts || {};
-                      window.webgui.postToGame({ channel: 'sound', id: String(id),
+                      window.webgui.emitServer({ channel: 'sound', id: String(id),
                         volume: o.volume, pitch: o.pitch });
                     };
                   }
                   if (typeof window.webgui.hideVanilla !== 'function') {
                     // Vanilla HUD elements this page draws itself, hidden while it is on screen.
                     window.webgui.hideVanilla = function (elements) {
-                      window.webgui.postToGame({ channel: 'vanilla',
+                      window.webgui.emitServer({ channel: 'vanilla',
                         hide: Array.isArray(elements) ? elements.map(String) : [] });
                     };
                   }
                   if (typeof window.webgui.sendChat !== 'function') {
                     // Says something in chat as the player; trusted origins only.
                     window.webgui.sendChat = function (message) {
-                      window.webgui.postToGame({ channel: 'chat', message: String(message) });
+                      window.webgui.emitServer({ channel: 'chat', message: String(message) });
                     };
                   }
                   if (typeof window.webgui.resolvePlaceholders !== 'function') {
@@ -158,7 +190,7 @@ public final class WebviewScriptInject {
                           if (r.error) reject(new Error(r.error)); else resolve(r.values || {});
                         }
                         window.addEventListener('webgui:webgui:placeholders', onReply);
-                        window.webgui.postToGame({ channel: 'webgui:placeholders', id: id, keys: keys || [] });
+                        window.webgui.emitServer({ channel: 'webgui:placeholders', id: id, keys: keys || [] });
                         setTimeout(function () {
                           if (done) return;
                           window.removeEventListener('webgui:webgui:placeholders', onReply);
@@ -186,7 +218,7 @@ public final class WebviewScriptInject {
                       });
                     };
                     window.webgui.unregisterHotkey = function (id) {
-                      window.webgui.postToGame({ channel: 'hotkey', op: 'unregister', id: String(id) });
+                      window.webgui.emitServer({ channel: 'hotkey', op: 'unregister', id: String(id) });
                     };
                   }
                   if (typeof window.webgui.on !== 'function') {

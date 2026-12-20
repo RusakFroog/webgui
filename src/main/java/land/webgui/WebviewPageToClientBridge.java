@@ -16,7 +16,8 @@ import org.cef.handler.CefMessageRouterHandlerAdapter;
 // Built-in channels: "focus" and "unfocus" — take the input from the game and give it back;
 // "log" — logs to console;
 // "toast" and "sound" — a toast or a game sound, both rate limited;
-// "command" — runs a command as the player, only from a trusted origin (see WebGUITrustedOrigins).
+// "command" — runs a command as the player, only from a trusted origin (see WebGUITrustedOrigins);
+// "webgui:rpc" — a call of the server's, answered when the server answers (see PageRpc).
 // Other channels are forwarded to the server as page events.
 public final class WebviewPageToClientBridge {
     private WebviewPageToClientBridge() {}
@@ -33,7 +34,7 @@ public final class WebviewPageToClientBridge {
                     if (screen != null) {
                         dispatchFromScreen(screen, request, callback);
                     } else {
-                        dispatch(browser != null ? browser.getIdentifier() : -1, frame, request, callback);
+                        dispatch(browser != null ? browser.getIdentifier() : -1, frame, queryId, request, callback);
                     }
                 } catch (Throwable t) {
                     WebGUIMod.LOGGER.warn("[webgui page→game] handler error", t);
@@ -41,13 +42,18 @@ public final class WebviewPageToClientBridge {
                 }
                 return true;
             }
+
+            @Override
+            public void onQueryCanceled(CefBrowser browser, CefFrame frame, long queryId) {
+                PageRpc.canceled(queryId);
+            }
         }, true);
         // Additive, unlike the display and load handlers: java-cef keeps a list of routers,
         // so this one sits beside the engine's own plumbing rather than on top of it.
         WebBrowser.client().addMessageRouter(router);
     }
 
-    private static void dispatch(int browserId, CefFrame frame, String request, CefQueryCallback callback) {
+    private static void dispatch(int browserId, CefFrame frame, long queryId, String request, CefQueryCallback callback) {
         if (request == null || request.isBlank()) {
             callback.failure(-2, "empty request");
             return;
@@ -122,6 +128,12 @@ public final class WebviewPageToClientBridge {
                     }
                     callback.success(refused == null ? "true" : "false");
                 }
+                return;
+            }
+            // A call of the server's: answered when the server answers, not here.
+            case RPC_CHANNEL -> {
+                JsonElement args = obj.get("args");
+                PageRpc.call(queryId, string(obj, "method"), args == null ? "null" : args.toString(), callback);
                 return;
             }
             case "focus" -> {
@@ -206,7 +218,7 @@ public final class WebviewPageToClientBridge {
                     WebSound.play(obj);
                 }
             });
-            case "focus", "unfocus", "toast", "vanilla", "chat", "command" -> {
+            case "focus", "unfocus", "toast", "vanilla", "chat", "command", RPC_CHANNEL -> {
                 callback.failure(-7, "not available to a page on a screen in the world");
                 return;
             }
@@ -230,6 +242,9 @@ public final class WebviewPageToClientBridge {
         }
         callback.success("{\"ok\":true}");
     }
+
+    /** {@code webgui.callServerRpc}, answered through {@link PageRpc}. */
+    private static final String RPC_CHANNEL = "webgui:rpc";
 
     /** How near a screen the player must be to hear the sounds its page plays. */
     private static final double SCREEN_SOUND_RANGE = 16;

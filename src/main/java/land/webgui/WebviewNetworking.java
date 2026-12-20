@@ -39,6 +39,10 @@ public final class WebviewNetworking {
         toClient.register(WebviewPayloads.WebviewAssetChunkS2CPayload.TYPE, WebviewPayloads.WebviewAssetChunkS2CPayload.STREAM_CODEC);
         toServer.register(WebviewPayloads.WebviewPageEventC2SPayload.TYPE, WebviewPayloads.WebviewPageEventC2SPayload.STREAM_CODEC);
         toServer.register(WebviewPayloads.WebviewAssetRequestC2SPayload.TYPE, WebviewPayloads.WebviewAssetRequestC2SPayload.STREAM_CODEC);
+        // Answered by the Paper plugin only: the mod's own server registers no receiver, so a
+        // client there cannot send it and refuses the call at once.
+        toClient.register(WebviewPayloads.WebviewRpcResultS2CPayload.TYPE, WebviewPayloads.WebviewRpcResultS2CPayload.STREAM_CODEC);
+        toServer.register(WebviewPayloads.WebviewRpcRequestC2SPayload.TYPE, WebviewPayloads.WebviewRpcRequestC2SPayload.STREAM_CODEC);
     }
 
     public static void registerServerReceivers() {

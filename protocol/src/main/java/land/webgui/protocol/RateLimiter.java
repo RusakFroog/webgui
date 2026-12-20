@@ -24,7 +24,7 @@ public final class RateLimiter {
 
     /** What is being metered. */
     public enum Bucket {
-        /** {@code postToGame} messages, counted one each. */
+        /** {@code emitServer} messages and {@code callServerRpc} calls, counted one each. */
         PAGE_EVENTS("page events", "pageEventsPerSecond"),
         /** Hosted page bytes, counted by file size. */
         ASSET_BYTES("asset bytes", "assetBytesPerSecond");

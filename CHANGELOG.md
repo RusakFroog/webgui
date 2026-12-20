@@ -9,6 +9,10 @@ Protocol 2: the server and every player need this build.
 - **Focus.** `webgui.focus()` gives the page the cursor and the keyboard, `webgui.unfocus()` gives them back. `webgui.focused` and the events `webgui:focus` and `webgui:blur` say who has them now; Esc is a blur too.
 - **The death screen.** `hideDeathScreen` replaces `deathScreenUrl`: the mod only holds the vanilla screen back and gives the page the focus, the rest is the server's. A page that did not load or crashed leaves the vanilla screen in place.
 - `WebGUI.emitToPage` is now `WebGUI.emitWeb` (Paper).
+- `webgui.postToGame` is now `webgui.emitServer`. `postToGame` still works, as a deprecated alias.
+
+### Added
+- **Calls the server answers** (Paper). `await webgui.callServerRpc('shop.buy', { id: 'sword' })` resolves to what the server's handler returns, and rejects with an `Error` whose `code` says why: `unknown_method`, `timeout` (no answer in 30 seconds), `rate_limited`, `unsupported` (a server without them, the mod's own included), or the handler's own code. A plugin gives a method with `WebGUI.registerRpc(plugin, method, handler)`, or `registerRpcAsync` for an answer that comes later; one handler per method, and a second registration throws. Calls count against `pageEventsPerSecond`. A page on a screen in the world cannot make them. New channels `webgui:rpc_request` and `webgui:rpc_result`; the protocol version stays 2.
 
 ### Removed
 - The settings `autoHudOnJoin`, `autoHudUrl`, `mainMenuUrl`, `joinPage` and `deathScreenUrl`, the F6 key, `/webgui hud`, and the starter pages.

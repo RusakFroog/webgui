@@ -31,6 +31,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private WorldScreens screens;
     private PageRequests requests;
     private ProxyRequests proxy;
+    private Rpc rpc;
 
     static WebGUIPaper instance() {
         return instance;
@@ -51,7 +52,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
         Messenger messenger = getServer().getMessenger();
         for (Protocol.Channel channel : Protocol.Channel.values()) {
-            if (channel == Protocol.Channel.PAGE_EVENT || channel == Protocol.Channel.ASSET_REQUEST) {
+            if (channel == Protocol.Channel.PAGE_EVENT || channel == Protocol.Channel.ASSET_REQUEST
+                    || channel == Protocol.Channel.RPC_REQUEST) {
                 messenger.registerIncomingPluginChannel(this, channel.id(), this);
             } else {
                 messenger.registerOutgoingPluginChannel(this, channel.id());
@@ -61,6 +63,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         proxy = new ProxyRequests(this);
         proxy.enable();
         requests.register(ProxyRequests.CHANNEL, proxy);
+        rpc = new Rpc(this);
+        getServer().getPluginManager().registerEvents(rpc, this);
         getServer().getPluginManager().registerEvents(clients, this);
         screens = new WorldScreens(this);
         screens.load();
@@ -116,6 +120,10 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
             assets.serve(player, path);
             return;
         }
+        if (Protocol.Channel.RPC_REQUEST.id().equals(channel)) {
+            onRpcRequest(player, message);
+            return;
+        }
         if (!Protocol.Channel.PAGE_EVENT.id().equals(channel)) {
             return;
         }
@@ -145,6 +153,32 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
             return;
         }
         getServer().getPluginManager().callEvent(new PageEventReceivedEvent(player, event.channel(), event.json()));
+    }
+
+    private void onRpcRequest(Player player, byte[] message) {
+        Payloads.RpcRequest request;
+        try {
+            request = Payloads.RpcRequest.decode(message);
+        } catch (IllegalArgumentException malformed) {
+            getLogger().warning("Malformed RPC request from " + player.getName() + ": " + malformed.getMessage());
+            return;
+        }
+        // The same budget as events: a call is as cheap to send. Refused out loud, not dropped,
+        // or the page's promise would wait out the client's timeout.
+        if (!limiter.allow(player.getUniqueId(), player.getName(), RateLimiter.Bucket.PAGE_EVENTS, 1,
+                config.pageEventsPerSecond())) {
+            rpc.fail(player, request.requestId(), Rpc.RATE_LIMITED);
+            return;
+        }
+        if (Bukkit.isPrimaryThread()) {
+            rpc.dispatch(player, request);
+        } else {
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (player.isOnline()) {
+                    rpc.dispatch(player, request);
+                }
+            });
+        }
     }
 
     /** This plugin's version, which is the mod version it is released with. */
@@ -204,5 +238,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     PageRequests requests() {
         return requests;
+    }
+
+    Rpc rpc() {
+        return rpc;
     }
 }

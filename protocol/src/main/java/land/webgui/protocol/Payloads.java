@@ -62,7 +62,7 @@ public final class Payloads {
         }
     }
 
-    /** C2S on {@link Protocol.Channel#PAGE_EVENT}: a page's {@code postToGame}, by channel, with JSON data. */
+    /** C2S on {@link Protocol.Channel#PAGE_EVENT}: a page's {@code emitServer}, by channel, with JSON data. */
     public record PageEvent(String channel, String json) {
         public byte[] encode() {
             return new Wire.Writer().string(channel, MAX_EVENT_NAME_LENGTH).string(json, MAX_EVENT_DATA_LENGTH).bytes();
@@ -71,6 +71,42 @@ public final class Payloads {
         public static PageEvent decode(byte[] data) {
             Wire.Reader r = new Wire.Reader(data);
             PageEvent p = new PageEvent(r.string(MAX_EVENT_NAME_LENGTH), r.string(MAX_EVENT_DATA_LENGTH));
+            r.end();
+            return p;
+        }
+    }
+
+    /**
+     * C2S on {@link Protocol.Channel#RPC_REQUEST}: a page's {@code callServerRpc}. {@code requestId}
+     * is the client's own, echoed in the {@link RpcResult}; {@code json} is the arguments.
+     */
+    public record RpcRequest(int requestId, String method, String json) {
+        public byte[] encode() {
+            return new Wire.Writer().varInt(requestId).string(method, MAX_EVENT_NAME_LENGTH)
+                    .string(json, MAX_EVENT_DATA_LENGTH).bytes();
+        }
+
+        public static RpcRequest decode(byte[] data) {
+            Wire.Reader r = new Wire.Reader(data);
+            RpcRequest p = new RpcRequest(r.varInt(), r.string(MAX_EVENT_NAME_LENGTH), r.string(MAX_EVENT_DATA_LENGTH));
+            r.end();
+            return p;
+        }
+    }
+
+    /**
+     * S2C on {@link Protocol.Channel#RPC_RESULT}: the answer to one {@link RpcRequest}. When
+     * {@code ok}, {@code json} is the result as JSON; otherwise it is a short error code a page can
+     * switch on. {@code ok} is one byte, a boolean to the mod.
+     */
+    public record RpcResult(int requestId, boolean ok, String json) {
+        public byte[] encode() {
+            return new Wire.Writer().varInt(requestId).varInt(ok ? 1 : 0).string(json, MAX_EVENT_DATA_LENGTH).bytes();
+        }
+
+        public static RpcResult decode(byte[] data) {
+            Wire.Reader r = new Wire.Reader(data);
+            RpcResult p = new RpcResult(r.varInt(), r.varInt() != 0, r.string(MAX_EVENT_DATA_LENGTH));
             r.end();
             return p;
         }

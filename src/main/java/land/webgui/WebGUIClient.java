@@ -67,6 +67,9 @@ public final class WebGUIClient
             WebGUIAssetCache.onChunk(payload.path(), payload.chunkIndex(), payload.chunkCount(), payload.bytes());
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.WebviewRpcResultS2CPayload.TYPE, (payload, context) ->
+                PageRpc.onResult(payload.requestId(), payload.ok(), payload.json()));
+
         WebGUIClientConfig.load();
         WebGUIKeys.register();
         WebHudOverlay.register();
@@ -77,6 +80,7 @@ public final class WebGUIClient
             WebHudOverlay.tickCursor(client);
             WebGUIKeys.tick(client);
             PageHotkeys.tick(client);
+            PageRpc.tick();
             WebviewClientBridge.tick(client);
             land.webgui.screen.WorldScreens.tick(client);
         });
@@ -104,6 +108,8 @@ public final class WebGUIClient
     }
 
     private static void onLeaveWorld() {
+        // Before the pages go: their calls are answered while there is still a page to hear it.
+        PageRpc.clear();
         WebHudOverlay.reset();
         WebSession.dispose();
         land.webgui.screen.WorldScreens.clear();

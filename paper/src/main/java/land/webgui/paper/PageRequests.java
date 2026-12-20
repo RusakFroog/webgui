@@ -15,7 +15,7 @@ import org.bukkit.entity.Player;
  * {@code webgui:proxy}: answered here, on the same channel, with the request's {@code id}, the way
  * {@code webgui:placeholders} always was. Other plugins never see them as page events.
  *
- * <p>A page sends {@code { id, op, ... }} through {@code webgui.postToGame}; the answer arrives as
+ * <p>A page sends {@code { id, op, ... }} through {@code webgui.emitServer}; the answer arrives as
  * the page event of the same name with the same {@code id}, and {@code error} set when it failed.
  */
 final class PageRequests {

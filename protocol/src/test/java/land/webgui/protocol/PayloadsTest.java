@@ -38,6 +38,15 @@ class PayloadsTest {
     }
 
     @Test
+    void rpcLayout() {
+        // VarInt 300 = AC 02, then "m" and "1".
+        assertArrayEquals(new byte[] {(byte) 0xAC, 0x02, 1, 'm', 1, '1'}, new Payloads.RpcRequest(300, "m", "1").encode());
+        // VarInt 5, ok as one byte, then "x".
+        assertArrayEquals(new byte[] {5, 1, 1, 'x'}, new Payloads.RpcResult(5, true, "x").encode());
+        assertArrayEquals(new byte[] {5, 0, 1, 'x'}, new Payloads.RpcResult(5, false, "x").encode());
+    }
+
+    @Test
     void everyPayloadRoundTrips() {
         String text = "Привет — 🌍 \"x\"";
         assertEquals(new Payloads.Hello(1, "2.3.0+paper"), Payloads.Hello.decode(new Payloads.Hello(1, "2.3.0+paper").encode()));
@@ -50,6 +59,9 @@ class PayloadsTest {
         assertEquals(new Payloads.HideDeathScreen(false), Payloads.HideDeathScreen.decode(new Payloads.HideDeathScreen(false).encode()));
         assertEquals(new Payloads.AssetManifest("r", text), Payloads.AssetManifest.decode(new Payloads.AssetManifest("r", text).encode()));
         assertEquals(new Payloads.AssetRequest(text), Payloads.AssetRequest.decode(new Payloads.AssetRequest(text).encode()));
+        assertEquals(new Payloads.RpcRequest(7, "shop.buy", text), Payloads.RpcRequest.decode(new Payloads.RpcRequest(7, "shop.buy", text).encode()));
+        assertEquals(new Payloads.RpcResult(7, true, text), Payloads.RpcResult.decode(new Payloads.RpcResult(7, true, text).encode()));
+        assertEquals(new Payloads.RpcResult(-1, false, "e"), Payloads.RpcResult.decode(new Payloads.RpcResult(-1, false, "e").encode()));
         Payloads.AssetChunk chunk = Payloads.AssetChunk.decode(new Payloads.AssetChunk("p", 1, 3, new byte[] {1, 2, 3}).encode());
         assertArrayEquals(new byte[] {1, 2, 3}, chunk.bytes());
         assertEquals(3, chunk.chunkCount());
@@ -79,6 +91,8 @@ class PayloadsTest {
         assertEquals("webgui:open_web", Protocol.Channel.OPEN_WEB.id());
         assertEquals("webgui:hide_death_screen", Protocol.Channel.HIDE_DEATH_SCREEN.id());
         assertEquals("webgui:page_event", Protocol.Channel.PAGE_EVENT.id());
-        assertEquals(10, Protocol.Channel.values().length);
+        assertEquals("webgui:rpc_request", Protocol.Channel.RPC_REQUEST.id());
+        assertEquals("webgui:rpc_result", Protocol.Channel.RPC_RESULT.id());
+        assertEquals(12, Protocol.Channel.values().length);
     }
 }

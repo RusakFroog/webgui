@@ -9,7 +9,7 @@ public final class WebviewServerEvents {
 
     /**
      * Fired on the server thread when a page sends a message via
-     * {@code window.webgui.postToGame({ channel: "myEvent", ... })}.
+     * {@code window.webgui.emitServer({ channel: "myEvent", ... })}.
      *
      * Built-in channels ("log", "focus", "unfocus", "toast", "sound", "command", "chat") are handled client-side and never reach this event.
      */

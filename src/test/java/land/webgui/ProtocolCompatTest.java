@@ -142,7 +142,27 @@ class ProtocolCompatTest {
     }
 
     @Test
+    void rpcRequest() {
+        var mod = new WebviewPayloads.WebviewRpcRequestC2SPayload(300, "shop.buy", "{\"id\":\"sword\"}");
+        var shared = new Payloads.RpcRequest(mod.requestId(), mod.method(), mod.json());
+        assertArrayEquals(encode(WebviewPayloads.WebviewRpcRequestC2SPayload.STREAM_CODEC, mod), shared.encode());
+        assertEquals(shared, Payloads.RpcRequest.decode(encode(WebviewPayloads.WebviewRpcRequestC2SPayload.STREAM_CODEC, mod)));
+    }
+
+    @Test
+    void rpcResult() {
+        for (boolean ok : new boolean[] {true, false}) {
+            var shared = new Payloads.RpcResult(300, ok, ok ? "{\"balance\":5}" : "unknown_method");
+            var mod = new WebviewPayloads.WebviewRpcResultS2CPayload(shared.requestId(), shared.ok(), shared.json());
+            assertArrayEquals(encode(WebviewPayloads.WebviewRpcResultS2CPayload.STREAM_CODEC, mod), shared.encode());
+            assertEquals(mod, decode(WebviewPayloads.WebviewRpcResultS2CPayload.STREAM_CODEC, shared.encode()));
+        }
+    }
+
+    @Test
     void channelIdsMatch() {
+        assertEquals(Protocol.Channel.RPC_REQUEST.id(), WebviewPayloads.RPC_REQUEST_CHANNEL.toString());
+        assertEquals(Protocol.Channel.RPC_RESULT.id(), WebviewPayloads.RPC_RESULT_CHANNEL.toString());
         assertEquals(Protocol.Channel.OPEN_WEB.path(), WebviewPayloads.OPEN_WEB_CHANNEL.getPath());
         assertEquals(Protocol.Channel.HIDE_DEATH_SCREEN.path(), WebviewPayloads.HIDE_DEATH_SCREEN_CHANNEL.getPath());
         assertEquals(Protocol.Channel.PAGE_EVENT.id(), WebviewPayloads.PAGE_EVENT_CHANNEL.toString());

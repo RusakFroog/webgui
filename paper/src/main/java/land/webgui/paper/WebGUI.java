@@ -37,6 +37,63 @@ public final class WebGUI {
         return plugin().pages().emit(player, eventName, json);
     }
 
+    // --- methods pages call ----------------------------------------------------------------
+
+    /** Answers a page's {@code webgui.callServerRpc(method, args)} straight away. */
+    @FunctionalInterface
+    public interface RpcHandler {
+        /**
+         * Called on the main thread.
+         *
+         * @param json the page's {@code args} as JSON text, {@code "null"} when it gave none
+         * @return the result as JSON text ({@code "\"text\""} for a string), or null for {@code null}
+         * @throws RpcException to fail the call with a code of your own
+         */
+        String handle(Player player, String json);
+    }
+
+    /** Answers a page's {@code webgui.callServerRpc(method, args)} when the future completes, on any thread. */
+    @FunctionalInterface
+    public interface AsyncRpcHandler {
+        /**
+         * Called on the main thread; the future may complete on any.
+         *
+         * @param json the page's {@code args} as JSON text, {@code "null"} when it gave none
+         * @return the result as JSON text, or null for {@code null}; completed with an
+         *         {@link RpcException} to fail the call with a code of your own
+         */
+        java.util.concurrent.CompletionStage<String> handle(Player player, String json);
+    }
+
+    /**
+     * Gives a method pages can call with {@code await webgui.callServerRpc(method, args)}: what the
+     * handler returns is what the promise resolves to. One handler per method; the method goes away
+     * when {@code owner} is disabled.
+     *
+     * <p>Every call counts against {@code pageEventsPerSecond}, the same as an event. A call the
+     * server does not answer within 30 seconds rejects with {@code timeout} on the page.
+     *
+     * @throws IllegalStateException    when the method already has a handler
+     * @throws IllegalArgumentException when the name is empty or longer than 256 characters
+     */
+    public static void registerRpc(org.bukkit.plugin.Plugin owner, String method, RpcHandler handler) {
+        if (handler == null) {
+            throw new IllegalArgumentException("owner and handler are required");
+        }
+        plugin().rpc().register(owner, method,
+                (player, json) -> java.util.concurrent.CompletableFuture.completedFuture(handler.handle(player, json)));
+    }
+
+    /** {@link #registerRpc}, for a handler that answers later: a database, another server. */
+    public static void registerRpcAsync(org.bukkit.plugin.Plugin owner, String method, AsyncRpcHandler handler) {
+        plugin().rpc().register(owner, method, handler);
+    }
+
+    /** Takes a method away; pages calling it get {@code unknown_method}. False when there was none. */
+    public static boolean unregisterRpc(String method) {
+        return plugin().rpc().unregister(method);
+    }
+
     /**
      * Shows a toast in the corner of the player's screen, drawn like an advancement, with no page
      * open. It stays up after any page closes.

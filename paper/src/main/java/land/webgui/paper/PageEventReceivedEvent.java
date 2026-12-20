@@ -5,7 +5,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * A page sent something to the server: {@code webgui.postToGame({ channel, ... })} in the page,
+ * A page sent something to the server: {@code webgui.emitServer({ channel, ... })} in the page,
  * the counterpart of the mod's {@code WebviewApi.onPageEvent}.
  *
  * <p>Fired on the main thread, after the per-player rate limit ({@code pageEventsPerSecond}).

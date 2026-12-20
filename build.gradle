@@ -180,6 +180,20 @@ tasks.register('bumpPatch') {
     }
 }
 
+// Both jars to install, side by side in out/ after every build. Sync also deletes whatever
+// else is there, so a jar of an older version does not stay behind.
+def collectJars = tasks.register('collectJars', Sync) {
+    group       = 'build'
+    description = 'Puts the mod and the Paper plugin into out/, and nothing else.'
+    from tasks.named('remapJar')
+    from { project(':paper').tasks.named('jar') }
+    into layout.projectDirectory.dir('out')
+}
+
+tasks.named('build') {
+    finalizedBy collectJars
+}
+
 def javaVersion = 21
 
 tasks.withType(JavaCompile).configureEach {

@@ -37,6 +37,8 @@ public final class WebviewPayloads {
     public static final Identifier ASSET_MANIFEST_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
     public static final Identifier ASSET_REQUEST_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
     public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
+    public static final Identifier RPC_REQUEST_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.RPC_REQUEST.path());
+    public static final Identifier RPC_RESULT_CHANNEL     = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.RPC_RESULT.path());
 
     // S2C: server emits a named event to the page.
     public record WebviewEmitS2CPayload(String eventName, String jsonPayload) implements CustomPacketPayload {
@@ -154,6 +156,33 @@ public final class WebviewPayloads {
                         ByteBufCodecs.VAR_INT, WebviewAssetChunkS2CPayload::chunkCount,
                         ByteBufCodecs.byteArray(ASSET_CHUNK_BYTES), WebviewAssetChunkS2CPayload::bytes,
                         WebviewAssetChunkS2CPayload::new);
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    // C2S: a page calls a method of the server. The id is the client's own and comes back
+    // with the answer; json is the arguments.
+    public record WebviewRpcRequestC2SPayload(int requestId, String method, String json) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<WebviewRpcRequestC2SPayload> TYPE =
+                new CustomPacketPayload.Type<>(RPC_REQUEST_CHANNEL);
+        public static final StreamCodec<RegistryFriendlyByteBuf, WebviewRpcRequestC2SPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.VAR_INT, WebviewRpcRequestC2SPayload::requestId,
+                        ByteBufCodecs.stringUtf8(MAX_EVENT_NAME_LENGTH), WebviewRpcRequestC2SPayload::method,
+                        ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH), WebviewRpcRequestC2SPayload::json,
+                        WebviewRpcRequestC2SPayload::new);
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    // S2C: the answer to one request. ok: json is the result; otherwise an error code.
+    public record WebviewRpcResultS2CPayload(int requestId, boolean ok, String json) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<WebviewRpcResultS2CPayload> TYPE =
+                new CustomPacketPayload.Type<>(RPC_RESULT_CHANNEL);
+        public static final StreamCodec<RegistryFriendlyByteBuf, WebviewRpcResultS2CPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.VAR_INT, WebviewRpcResultS2CPayload::requestId,
+                        ByteBufCodecs.BOOL, WebviewRpcResultS2CPayload::ok,
+                        ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH), WebviewRpcResultS2CPayload::json,
+                        WebviewRpcResultS2CPayload::new);
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
