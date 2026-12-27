@@ -124,6 +124,7 @@ public final class WebHudOverlay {
         int sw = client.getWindow().getGuiScaledWidth();
         int sh = client.getWindow().getGuiScaledHeight();
         context.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
+        WebPlayerModel.draw(context, client);
     }
 
     public static boolean containsMouse(double mouseX, double mouseY, Minecraft client) {

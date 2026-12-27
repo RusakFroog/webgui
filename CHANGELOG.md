@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.11.0 - 2.11.2
 
 Protocol 2: the server and every player need this build.
 
@@ -13,6 +13,7 @@ Protocol 2: the server and every player need this build.
 
 ### Added
 - **Calls the server answers** (Paper). `await webgui.callServerRpc('shop.buy', { id: 'sword' })` resolves to what the server's handler returns, and rejects with an `Error` whose `code` says why: `unknown_method`, `timeout` (no answer in 30 seconds), `rate_limited`, `unsupported` (a server without them, the mod's own included), or the handler's own code. A plugin gives a method with `WebGUI.registerRpc(plugin, method, handler)`, or `registerRpcAsync` for an answer that comes later; one handler per method, and a second registration throws. Calls count against `pageEventsPerSecond`. A page on a screen in the world cannot make them. New channels `webgui:rpc_request` and `webgui:rpc_result`; the protocol version stays 2.
+- **The player's model on a page.** `webgui.showPlayerModel({ x, y, width, height })` has the game draw the player there as in the vanilla inventory, with their skin, armor and held item, looking at the cursor; `null` takes it away. The rectangle is in CSS pixels of the viewport. The model is always above the page, there is one at a time, and it goes away with the page. Not for a page on a screen in the world.
 
 ### Removed
 - The settings `autoHudOnJoin`, `autoHudUrl`, `mainMenuUrl`, `joinPage` and `deathScreenUrl`, the F6 key, `/webgui hud`, and the starter pages.

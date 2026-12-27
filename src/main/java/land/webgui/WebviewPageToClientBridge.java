@@ -16,6 +16,7 @@ import org.cef.handler.CefMessageRouterHandlerAdapter;
 // Built-in channels: "focus" and "unfocus" — take the input from the game and give it back;
 // "log" — logs to console;
 // "toast" and "sound" — a toast or a game sound, both rate limited;
+// "vanilla" and "player_model" — which HUD elements the game leaves out, where it draws the player;
 // "command" — runs a command as the player, only from a trusted origin (see WebGUITrustedOrigins);
 // "webgui:rpc" — a call of the server's, answered when the server answers (see PageRpc).
 // Other channels are forwarded to the server as page events.
@@ -96,6 +97,11 @@ public final class WebviewPageToClientBridge {
             case "vanilla" -> {
                 var names = obj.has("hide") && obj.get("hide").isJsonArray() ? obj.getAsJsonArray("hide") : null;
                 Minecraft.getInstance().execute(() -> WebVanillaHud.set(names));
+            }
+            // The player's model over a part of the page; see WebPlayerModel.
+            case "player_model" -> {
+                final JsonObject spec = obj;
+                Minecraft.getInstance().execute(() -> WebPlayerModel.set(spec));
             }
             // Spoken as the player, so only from where commands are allowed from too.
             case "chat" -> {
@@ -218,7 +224,7 @@ public final class WebviewPageToClientBridge {
                     WebSound.play(obj);
                 }
             });
-            case "focus", "unfocus", "toast", "vanilla", "chat", "command", RPC_CHANNEL -> {
+            case "focus", "unfocus", "toast", "vanilla", "player_model", "chat", "command", RPC_CHANNEL -> {
                 callback.failure(-7, "not available to a page on a screen in the world");
                 return;
             }

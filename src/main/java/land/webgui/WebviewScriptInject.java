@@ -168,6 +168,16 @@ public final class WebviewScriptInject {
                         hide: Array.isArray(elements) ? elements.map(String) : [] });
                     };
                   }
+                  if (typeof window.webgui.showPlayerModel !== 'function') {
+                    // The player's own model, drawn by the game above the page in this rectangle
+                    // of the viewport, in CSS pixels; null takes it away.
+                    window.webgui.showPlayerModel = function (rect) {
+                      var r = rect || { x: 0, y: 0, width: 0, height: 0 };
+                      window.webgui.emitServer({ channel: 'player_model',
+                        x: r.x / window.innerWidth, y: r.y / window.innerHeight,
+                        width: r.width / window.innerWidth, height: r.height / window.innerHeight });
+                    };
+                  }
                   if (typeof window.webgui.sendChat !== 'function') {
                     // Says something in chat as the player; trusted origins only.
                     window.webgui.sendChat = function (message) {

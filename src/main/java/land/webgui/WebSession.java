@@ -56,6 +56,7 @@ public final class WebSession {
         pageAlive = false;
         // Whatever the page hid comes back with it.
         WebVanillaHud.clear();
+        WebPlayerModel.clear();
         if (closing != null) {
             closing.close();
         }
@@ -187,6 +188,7 @@ public final class WebSession {
         }
         unfocusForGood(client);
         WebVanillaHud.clear();
+        WebPlayerModel.clear();
         WebHudOverlay.onPageGone();
     }
 
