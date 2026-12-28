@@ -158,6 +158,23 @@ public final class Payloads {
         }
     }
 
+    /**
+     * S2C on {@link Protocol.Channel#DISABLED_VANILLA_KEYS}: newline-joined names of the key mappings that
+     * do nothing, {@code key.inventory} say. The whole list each time; empty gives them all back.
+     */
+    public record DisabledVanillaKeys(String keys) {
+        public byte[] encode() {
+            return new Wire.Writer().string(keys, MAX_EVENT_DATA_LENGTH).bytes();
+        }
+
+        public static DisabledVanillaKeys decode(byte[] data) {
+            Wire.Reader r = new Wire.Reader(data);
+            DisabledVanillaKeys p = new DisabledVanillaKeys(r.string(MAX_EVENT_DATA_LENGTH));
+            r.end();
+            return p;
+        }
+    }
+
     /** S2C on {@link Protocol.Channel#ASSET_MANIFEST}: the hosted pages, by path and hash. */
     public record AssetManifest(String revision, String manifest) {
         public byte[] encode() {

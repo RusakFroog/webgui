@@ -1,5 +1,9 @@
 package land.webgui.paper;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,6 +44,8 @@ final class Clients implements Listener {
     private final WebGUIPaper plugin;
     /** Players already greeted, so a client that registers twice is greeted once. */
     private final Set<UUID> greeted = ConcurrentHashMap.newKeySet();
+    /** Keys other plugins switched off for one player, besides the ones in the config. */
+    private final Map<UUID, List<String>> disabledVanillaKeys = new ConcurrentHashMap<>();
 
     Clients(WebGUIPaper plugin) {
         this.plugin = plugin;
@@ -85,6 +91,7 @@ final class Clients implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         greeted.remove(event.getPlayer().getUniqueId());
+        disabledVanillaKeys.remove(event.getPlayer().getUniqueId());
         plugin.limiter().forget(event.getPlayer().getUniqueId());
     }
 
@@ -113,10 +120,24 @@ final class Clients implements Listener {
         plugin.assets().sendManifest(player);
         // Ahead of any death: the client must know whether to hold back the vanilla screen.
         plugin.pages().hideDeathScreen(player, config.hideDeathScreen());
+        // Empty included, so a key taken off the list works again.
+        sendDisabledVanillaKeys(player);
         // Empty included, so clearing appUrl reaches a player who was given one.
         app(player, config.appUrl());
         // The screens in the world, from scratch: on join, and after a reload.
         plugin.screens().sync(player);
+    }
+
+    /** Replaces the keys switched off for one player; kept until they leave. */
+    boolean disableVanillaKeys(Player player, Collection<String> keys) {
+        disabledVanillaKeys.put(player.getUniqueId(), List.copyOf(keys));
+        return sendDisabledVanillaKeys(player);
+    }
+
+    private boolean sendDisabledVanillaKeys(Player player) {
+        Set<String> keys = new LinkedHashSet<>(plugin.config().disabledVanillaKeys());
+        keys.addAll(disabledVanillaKeys.getOrDefault(player.getUniqueId(), List.of()));
+        return plugin.pages().disabledVanillaKeys(player, keys);
     }
 
     private void judge(Player player, Kind kind) {

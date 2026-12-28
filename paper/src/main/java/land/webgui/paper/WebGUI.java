@@ -95,6 +95,26 @@ public final class WebGUI {
     }
 
     /**
+     * Switches off keys of the game for one player: {@code Set.of("key.inventory")} and the
+     * inventory does not open, whichever key they have it on. Names are the game's own, as in
+     * {@code options.txt} without the leading {@code key_}: {@code key.drop},
+     * {@code key.swapOffhand}, {@code key.hotbar.1}; other mods' work too. A page still hears a
+     * key it registered.
+     *
+     * <p>Replaces what an earlier call switched off; an empty collection gives the keys back. Adds
+     * to {@code disabledVanillaKeys} in {@code server.json} and lasts until the player leaves, so it may
+     * be called as they join, before their client is ready.
+     *
+     * <p>The client mod is what holds the keys back. Do not rely on it against a modified client:
+     * cancel the action itself where the server hears of it.
+     *
+     * @return false when the client cannot receive it, or not yet
+     */
+    public static boolean setDisabledVanillaKeys(Player player, java.util.Collection<String> keys) {
+        return plugin().clients().disableVanillaKeys(player, keys);
+    }
+
+    /**
      * Shows a toast in the corner of the player's screen, drawn like an advancement, with no page
      * open. It stays up after any page closes.
      *

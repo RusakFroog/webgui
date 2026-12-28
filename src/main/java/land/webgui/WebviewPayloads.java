@@ -39,6 +39,7 @@ public final class WebviewPayloads {
     public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
     public static final Identifier RPC_REQUEST_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.RPC_REQUEST.path());
     public static final Identifier RPC_RESULT_CHANNEL     = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.RPC_RESULT.path());
+    public static final Identifier DISABLED_VANILLA_KEYS_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.DISABLED_VANILLA_KEYS.path());
 
     // S2C: server emits a named event to the page.
     public record WebviewEmitS2CPayload(String eventName, String jsonPayload) implements CustomPacketPayload {
@@ -183,6 +184,17 @@ public final class WebviewPayloads {
                         ByteBufCodecs.BOOL, WebviewRpcResultS2CPayload::ok,
                         ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH), WebviewRpcResultS2CPayload::json,
                         WebviewRpcResultS2CPayload::new);
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    // S2C: newline-joined names of the key mappings that do nothing on this server.
+    public record WebviewDisabledVanillaKeysS2CPayload(String keys) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<WebviewDisabledVanillaKeysS2CPayload> TYPE =
+                new CustomPacketPayload.Type<>(DISABLED_VANILLA_KEYS_CHANNEL);
+        public static final StreamCodec<RegistryFriendlyByteBuf, WebviewDisabledVanillaKeysS2CPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH), WebviewDisabledVanillaKeysS2CPayload::keys,
+                        WebviewDisabledVanillaKeysS2CPayload::new);
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }

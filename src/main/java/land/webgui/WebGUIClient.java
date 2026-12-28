@@ -53,6 +53,10 @@ public final class WebGUIClient
             context.client().execute(() -> WebGUIDeathScreen.setHidden(payload.hide()));
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.TYPE, (payload, context) -> {
+            context.client().execute(() -> GameKeys.set(payload.keys()));
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.WebviewHelloS2CPayload.TYPE, (payload, context) -> {
             context.client().execute(() -> WebGUIHandshake.onHello(payload.protocolVersion(), payload.modVersion()));
         });
@@ -115,6 +119,7 @@ public final class WebGUIClient
         land.webgui.screen.WorldScreens.clear();
         WebGUITrustedOrigins.clear();
         PageHotkeys.clear();
+        GameKeys.clear();
         WebGUIDeathScreen.clear();
         WebGUIHandshake.clear();
         WebGUIAssetCache.clear();

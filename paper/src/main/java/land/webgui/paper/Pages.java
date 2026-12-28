@@ -74,6 +74,12 @@ final class Pages {
         return send(player, Protocol.Channel.HIDE_DEATH_SCREEN, new Payloads.HideDeathScreen(hide).encode());
     }
 
+    /** The game's key mappings that do nothing for this player; empty gives them all back. */
+    boolean disabledVanillaKeys(Player player, Iterable<String> keys) {
+        return send(player, Protocol.Channel.DISABLED_VANILLA_KEYS,
+                new Payloads.DisabledVanillaKeys(String.join("\n", keys)).encode());
+    }
+
     /**
      * A toast in the corner of the player's screen, drawn like an advancement. A client older than
      * 2.1.0 hands the event to an open page instead of showing it.

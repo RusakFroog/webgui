@@ -55,6 +55,7 @@ class PayloadsTest {
         assertEquals(new Payloads.PageEvent("c", text), Payloads.PageEvent.decode(new Payloads.PageEvent("c", text).encode()));
         assertEquals(new Payloads.EntityContext(text), Payloads.EntityContext.decode(new Payloads.EntityContext(text).encode()));
         assertEquals(new Payloads.TrustedOrigins("a\nb"), Payloads.TrustedOrigins.decode(new Payloads.TrustedOrigins("a\nb").encode()));
+        assertEquals(new Payloads.DisabledVanillaKeys("a\nb"), Payloads.DisabledVanillaKeys.decode(new Payloads.DisabledVanillaKeys("a\nb").encode()));
         assertEquals(new Payloads.HideDeathScreen(true), Payloads.HideDeathScreen.decode(new Payloads.HideDeathScreen(true).encode()));
         assertEquals(new Payloads.HideDeathScreen(false), Payloads.HideDeathScreen.decode(new Payloads.HideDeathScreen(false).encode()));
         assertEquals(new Payloads.AssetManifest("r", text), Payloads.AssetManifest.decode(new Payloads.AssetManifest("r", text).encode()));
@@ -93,6 +94,7 @@ class PayloadsTest {
         assertEquals("webgui:page_event", Protocol.Channel.PAGE_EVENT.id());
         assertEquals("webgui:rpc_request", Protocol.Channel.RPC_REQUEST.id());
         assertEquals("webgui:rpc_result", Protocol.Channel.RPC_RESULT.id());
-        assertEquals(12, Protocol.Channel.values().length);
+        assertEquals("webgui:disabled_vanilla_keys", Protocol.Channel.DISABLED_VANILLA_KEYS.id());
+        assertEquals(13, Protocol.Channel.values().length);
     }
 }

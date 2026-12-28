@@ -39,7 +39,8 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 - **Screens in the world** — hang a page on a wall or over a spawn; every player sees it and clicks it with the crosshair, or, for a banner or a sign, lets clicks through to the world
 - **Death screen** — with `hideDeathScreen` the page stands in for the vanilla one; a page that did not load or crashed leaves the vanilla screen in place
 - **Bound entities, blocks and items** — a right click on a villager, a lectern or a compass opens your page, which knows what it was opened from; one command binds every block of a type or tag, and rules pick up items other plugins made (ExecutableItems, Oraxen, ItemsAdder and others)
-- **Hotkeys** — the page registers keys of its own, like `J` for a journal, and hears them while the player plays
+- **Hotkeys** — the page registers keys of its own, like `J` for a journal, and hears them while the player plays; a key of the game's, like `E`, stops doing what it did
+- **Disabled vanilla keys** — on Paper, `disabledVanillaKeys` in `server.json` or `WebGUI.setDisabledVanillaKeys` for one player: with `key.inventory` in it the inventory does not open, whichever key it is on
 - **Live client data** — the mod pushes `window.webgui.client` (position, look direction, health, food, XP level, gamemode, dimension, server info) to the page at 20 TPS
 - **Signed tokens** — every URL the mod opens carries an HMAC-signed token so your backend can verify the player's identity
 - **Proxy** — on Paper, pages send players across a Velocity or BungeeCord network

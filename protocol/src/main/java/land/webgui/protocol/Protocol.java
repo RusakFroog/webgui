@@ -69,7 +69,9 @@ public final class Protocol {
         /** C2S: a page calls a method of the server and waits for its answer. */
         RPC_REQUEST("rpc_request"),
         /** S2C: the answer to one {@link #RPC_REQUEST}, by its id. */
-        RPC_RESULT("rpc_result");
+        RPC_RESULT("rpc_result"),
+        /** S2C: the game's key mappings that do nothing on this server. */
+        DISABLED_VANILLA_KEYS("disabled_vanilla_keys");
 
         private final String path;
 

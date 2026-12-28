@@ -1,5 +1,6 @@
 package land.webgui.paper;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,6 +30,13 @@ class IntegrationSettingsTest {
     void integrationDefaults() throws Exception {
         PaperConfig config = load("{\"tokenSecretBase64\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}");
         assertTrue(config.proxyServers().isEmpty());
+        assertTrue(config.disabledVanillaKeys().isEmpty());
+    }
+
+    @Test
+    void disabledVanillaKeysAsWritten() throws Exception {
+        PaperConfig config = load("{\"disabledVanillaKeys\": [\" key.inventory \", \"\", \"key.swapOffhand\"]}");
+        assertEquals(List.of("key.inventory", "key.swapOffhand"), config.disabledVanillaKeys());
     }
 
     @Test

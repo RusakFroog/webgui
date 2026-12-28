@@ -212,8 +212,9 @@ public final class WebviewScriptInject {
                   if (typeof window.webgui.registerHotkey !== 'function') {
                     // A key the page hears while the player plays: webgui:hotkey when it
                     // goes down, webgui:hotkeyup when it comes up, both with { id }. Resolves
-                    // to false when the key was not given: unknown, already the game's, page
-                    // hotkeys switched off, or this page is on a screen in the world.
+                    // to false when the key was not given: unknown, page hotkeys switched
+                    // off, or this page is on a screen in the world. A key of the game's is
+                    // the page's until unregisterHotkey: the game does nothing on it.
                     window.webgui.registerHotkey = function (spec) {
                       var s = spec || {};
                       return new Promise(function (resolve) {

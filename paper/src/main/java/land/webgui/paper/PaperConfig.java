@@ -37,6 +37,9 @@ final class PaperConfig {
         String appUrl = "webgui://index.html";
         // Whether that page stands in for the vanilla death screen.
         Boolean hideDeathScreen;
+        // The game's key mappings that do nothing on this server, by name and whichever key the
+        // player has them on: "key.inventory", "key.swapOffhand". Empty = none.
+        List<String> disabledVanillaKeys = new ArrayList<>();
 
         Boolean requireClientMod;
         int pageEventsPerSecond = 20;
@@ -121,6 +124,7 @@ final class PaperConfig {
         d.trustedCommandOrigins = trimmed(d.trustedCommandOrigins);
         d.itemUrlOrigins = trimmed(d.itemUrlOrigins);
         d.proxyServers = trimmed(d.proxyServers);
+        d.disabledVanillaKeys = trimmed(d.disabledVanillaKeys);
     }
 
     /** The list without blank entries and with the rest trimmed; empty for a missing list. */
@@ -169,6 +173,11 @@ final class PaperConfig {
      */
     boolean hideDeathScreen() {
         return data.hideDeathScreen != null && data.hideDeathScreen;
+    }
+
+    /** The game's key mappings that do nothing on this server, by name. */
+    List<String> disabledVanillaKeys() {
+        return List.copyOf(data.disabledVanillaKeys);
     }
 
     boolean serveBundledPages() {

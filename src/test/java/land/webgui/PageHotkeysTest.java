@@ -3,6 +3,7 @@ package land.webgui;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** The key names a page may register, and the game's names they stand for. */
@@ -26,6 +27,28 @@ class PageHotkeysTest {
         assertEquals("key.keyboard.space", PageHotkeys.keyName(" Space "));
         assertEquals("key.keyboard.page.up", PageHotkeys.keyName("PageUp"));
         assertEquals("key.keyboard.left", PageHotkeys.keyName("ArrowLeft"));
+    }
+
+    @Test
+    void theRestByCode() {
+        assertEquals("key.keyboard.left.shift", PageHotkeys.keyName("ShiftLeft"));
+        assertEquals("key.keyboard.grave.accent", PageHotkeys.keyName("Backquote"));
+        assertEquals("key.keyboard.keypad.add", PageHotkeys.keyName("NumpadAdd"));
+        assertEquals("key.keyboard.keypad.enter", PageHotkeys.keyName("NumpadEnter"));
+    }
+
+    /** A misspelt name would come back as null from the game, and the page would get no key. */
+    @Test
+    void theGameKnowsEveryName() {
+        for (String code : new String[] {"KeyE", "Digit7", "Numpad7", "F25", "Tab", "Space", "Enter", "Backspace",
+                "Insert", "Delete", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft",
+                "ArrowRight", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight",
+                "MetaLeft", "MetaRight", "ContextMenu", "CapsLock", "ScrollLock", "NumLock", "PrintScreen", "Pause",
+                "Backquote", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote",
+                "Comma", "Period", "Slash", "NumpadAdd", "NumpadSubtract", "NumpadMultiply", "NumpadDivide",
+                "NumpadDecimal", "NumpadEnter", "NumpadEqual"}) {
+            assertNotNull(PageHotkeys.key(code), code);
+        }
     }
 
     @Test

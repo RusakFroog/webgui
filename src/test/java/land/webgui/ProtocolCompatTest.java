@@ -94,6 +94,17 @@ class ProtocolCompatTest {
     }
 
     @Test
+    void disabledVanillaKeys() {
+        for (String keys : new String[] {"key.inventory\nkey.drop", ""}) {
+            var mod = new WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload(keys);
+            var shared = new Payloads.DisabledVanillaKeys(mod.keys());
+            assertArrayEquals(encode(WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.STREAM_CODEC, mod), shared.encode());
+            assertEquals(mod, decode(WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.STREAM_CODEC, shared.encode()));
+            assertEquals(shared, Payloads.DisabledVanillaKeys.decode(encode(WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.STREAM_CODEC, mod)));
+        }
+    }
+
+    @Test
     void hideDeathScreen() {
         for (boolean hide : new boolean[] {true, false}) {
             var mod = new WebviewPayloads.WebviewHideDeathScreenS2CPayload(hide);
@@ -163,6 +174,7 @@ class ProtocolCompatTest {
     void channelIdsMatch() {
         assertEquals(Protocol.Channel.RPC_REQUEST.id(), WebviewPayloads.RPC_REQUEST_CHANNEL.toString());
         assertEquals(Protocol.Channel.RPC_RESULT.id(), WebviewPayloads.RPC_RESULT_CHANNEL.toString());
+        assertEquals(Protocol.Channel.DISABLED_VANILLA_KEYS.id(), WebviewPayloads.DISABLED_VANILLA_KEYS_CHANNEL.toString());
         assertEquals(Protocol.Channel.OPEN_WEB.path(), WebviewPayloads.OPEN_WEB_CHANNEL.getPath());
         assertEquals(Protocol.Channel.HIDE_DEATH_SCREEN.path(), WebviewPayloads.HIDE_DEATH_SCREEN_CHANNEL.getPath());
         assertEquals(Protocol.Channel.PAGE_EVENT.id(), WebviewPayloads.PAGE_EVENT_CHANNEL.toString());

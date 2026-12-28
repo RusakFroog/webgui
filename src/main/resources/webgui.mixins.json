@@ -8,6 +8,7 @@
     "BossHealthOverlayAccessor",
     "DeathScreenMixin",
     "HudAccessor",
+    "KeyMappingMixin",
     "MouseMixin",
     "VanillaHudMixin",
     "WorldScreenInputMixin"

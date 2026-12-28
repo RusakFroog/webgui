@@ -43,6 +43,8 @@ public final class WebviewNetworking {
         // client there cannot send it and refuses the call at once.
         toClient.register(WebviewPayloads.WebviewRpcResultS2CPayload.TYPE, WebviewPayloads.WebviewRpcResultS2CPayload.STREAM_CODEC);
         toServer.register(WebviewPayloads.WebviewRpcRequestC2SPayload.TYPE, WebviewPayloads.WebviewRpcRequestC2SPayload.STREAM_CODEC);
+        // Sent by the Paper plugin only, as well.
+        toClient.register(WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.TYPE, WebviewPayloads.WebviewDisabledVanillaKeysS2CPayload.STREAM_CODEC);
     }
 
     public static void registerServerReceivers() {

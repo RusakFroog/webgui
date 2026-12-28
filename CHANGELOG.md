@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.3
+
+### Changed
+- **Page hotkeys on any key.** `webgui.registerHotkey` takes keys the game or another mod uses, `E` included; until `unregisterHotkey` the game does nothing on them. Every key but Esc has a name now, by `KeyboardEvent.code`: `ShiftLeft`, `CapsLock`, `Minus`, `NumpadAdd`. A key that closed a screen counts as a press only once it is let go of and pressed again, so the same key can open and close a page's menu.
+
+### Added
+- **Disabled vanilla keys** (Paper). `"disabledVanillaKeys": ["key.inventory"]` in `server.json` keeps the inventory from opening for everyone, whichever key a player has it on; `WebGUI.setDisabledVanillaKeys(player, keys)` does it for one player until they leave. Names are the game's own (`key.drop`, `key.swapOffhand`, `key.hotbar.1`) or another mod's. Esc cannot be switched off, the mouse wheel still changes the slot, and the inventory key still closes a chest. The client mod does the holding back, so an older or modified client is not bound by it. New channel `webgui:disabled_vanilla_keys`; the protocol version stays 2.
+
 ## 2.11.0 - 2.11.2
 
 Protocol 2: the server and every player need this build.
