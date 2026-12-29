@@ -3,12 +3,15 @@ package land.webgui.paper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.google.gson.annotations.SerializedName;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.logging.Logger;
@@ -24,9 +27,14 @@ import java.util.logging.Logger;
 final class PaperConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String SCHEMA = "server.schema.json";
 
     /** The file as Gson reads and writes it. Boxed booleans tell "absent" from "false". */
     static final class Data {
+        // For the editor of whoever writes the file; the plugin only keeps it.
+        @SerializedName("$schema")
+        String schema;
+
         Boolean enableTokens;
         int tokenTtlSeconds = 900;
         String queryParamName = "webgui_token";
@@ -75,12 +83,15 @@ final class PaperConfig {
     void load() {
         try {
             Files.createDirectories(path.getParent());
+            writeSchema();
             Data read = new Data();
             if (Files.isRegularFile(path)) {
                 Data parsed = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), Data.class);
                 if (parsed != null) {
                     read = parsed;
                 }
+            } else {
+                read.schema = "./" + SCHEMA;
             }
             boolean write = !Files.isRegularFile(path);
             if (read.tokenSecretBase64 == null || read.tokenSecretBase64.isBlank()) {
@@ -98,6 +109,22 @@ final class PaperConfig {
             }
         } catch (IOException | JsonParseException e) {
             logger.severe("Could not read " + path + ", keeping the previous settings: " + e.getMessage());
+        }
+    }
+
+    /** Puts this version's schema next to the file. An editor's help only, so a failure stops nothing. */
+    private void writeSchema() {
+        Path target = path.resolveSibling(SCHEMA);
+        try (InputStream in = PaperConfig.class.getResourceAsStream("/" + SCHEMA)) {
+            if (in == null) {
+                return;
+            }
+            byte[] schema = in.readAllBytes();
+            if (!Files.isRegularFile(target) || !Arrays.equals(schema, Files.readAllBytes(target))) {
+                Files.write(target, schema);
+            }
+        } catch (IOException e) {
+            logger.warning("Could not write " + target + ": " + e.getMessage());
         }
     }
 

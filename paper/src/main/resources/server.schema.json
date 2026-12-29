@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WebGUI server.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "This schema, for the editor. The plugin does not read it.",
+      "type": "string"
+    },
+    "enableTokens": {
+      "description": "Add a signed token to every page URL, so a backend can verify who the player is.",
+      "type": "boolean",
+      "default": true
+    },
+    "tokenTtlSeconds": {
+      "description": "How long a token is valid, in seconds. Less than 60 counts as 900.",
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 2147483647,
+      "default": 900
+    },
+    "queryParamName": {
+      "description": "The URL query parameter that carries the token.",
+      "type": "string",
+      "pattern": "\\S",
+      "default": "webgui_token"
+    },
+    "tokenSecretBase64": {
+      "description": "The secret tokens are signed with, in base64. Your backend needs the same one; keep it private. Generated when empty.",
+      "type": "string"
+    },
+    "appUrl": {
+      "description": "The page opened on join and kept until the player leaves. Everything else opens as a route of it, webgui://index.html#/shop. Empty = none.",
+      "type": "string",
+      "default": "webgui://index.html"
+    },
+    "hideDeathScreen": {
+      "description": "Whether the page stands in for the vanilla death screen. The page then has to respawn the player.",
+      "type": "boolean",
+      "default": false
+    },
+    "disabledVanillaKeys": {
+      "description": "The game's keys that do nothing on this server, by name and whichever key the player has them on. Keys of other mods work too. Empty = none. All names: https://minecraft.wiki/w/Controls#Configurable_controls",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "anyOf": [
+          {
+            "enum": [
+              "key.forward",
+              "key.back",
+              "key.left",
+              "key.right",
+              "key.jump",
+              "key.sneak",
+              "key.sprint",
+              "key.attack",
+              "key.use",
+              "key.pickItem",
+              "key.inventory",
+              "key.drop",
+              "key.swapOffhand",
+              "key.hotbar.1",
+              "key.hotbar.2",
+              "key.hotbar.3",
+              "key.hotbar.4",
+              "key.hotbar.5",
+              "key.hotbar.6",
+              "key.hotbar.7",
+              "key.hotbar.8",
+              "key.hotbar.9",
+              "key.saveToolbarActivator",
+              "key.loadToolbarActivator",
+              "key.chat",
+              "key.command",
+              "key.playerlist",
+              "key.socialInteractions",
+              "key.advancements",
+              "key.quickActions",
+              "key.screenshot",
+              "key.fullscreen",
+              "key.togglePerspective",
+              "key.smoothCamera",
+              "key.toggleGui",
+              "key.toggleSpectatorShaderEffects",
+              "key.spectatorOutlines",
+              "key.spectatorHotbar",
+              "key.debug.overlay",
+              "key.debug.modifier",
+              "key.debug.reloadChunk",
+              "key.debug.showHitboxes",
+              "key.debug.showChunkBorders",
+              "key.debug.showAdvancedTooltips",
+              "key.debug.clearChat",
+              "key.debug.copyRecreateCommand",
+              "key.debug.copyLocation",
+              "key.debug.spectate",
+              "key.debug.switchGameMode",
+              "key.debug.debugOptions",
+              "key.debug.focusPause",
+              "key.debug.dumpDynamicTextures",
+              "key.debug.dumpVersion",
+              "key.debug.reloadResourcePacks",
+              "key.debug.profiling",
+              "key.debug.profilingChart",
+              "key.debug.fpsCharts",
+              "key.debug.networkCharts"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    },
+    "requireClientMod": {
+      "description": "Refuse players whose client has no compatible WebGUI.",
+      "type": "boolean",
+      "default": false
+    },
+    "pageEventsPerSecond": {
+      "description": "Page events accepted from one player per second; the rest are dropped. 0 = no limit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": 20
+    },
+    "trustedCommandOrigins": {
+      "description": "Origins (scheme://host[:port]) whose pages may run commands as the player. Empty = none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "serveBundledPages": {
+      "description": "Serve the pages in bundledPagesDir to players as webgui:// URLs.",
+      "type": "boolean",
+      "default": true
+    },
+    "bundledPagesDir": {
+      "description": "The folder with those pages, inside plugins/WebGUI.",
+      "type": "string",
+      "pattern": "\\S",
+      "default": "web"
+    },
+    "assetBytesPerSecond": {
+      "description": "Bytes of those pages one player may pull per second. 0 = no limit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": 4194304
+    },
+    "pagePlaceholders": {
+      "description": "PlaceholderAPI placeholders a page may ask the value of. Empty = none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "itemUrlOrigins": {
+      "description": "Origins (scheme://host[:port]) an item's \"webgui:url\" may open, besides webgui:// pages. Empty = webgui:// pages only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "proxyServers": {
+      "description": "Velocity or BungeeCord servers a page may send the player to. [\"*\"] = any. Empty = none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  }
+}
